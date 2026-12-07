@@ -1329,6 +1329,13 @@ export function preRegistration({ sheetCommittedAt = null, firstDigAt = null, sh
     };
   }
   if (firstDigAt === null) return { ok: true, why: 'no digger has run yet', pending: true };
+  // As fine as a SECOND, and no finer: `%cI` dates a commit to the second
+  // while the dig ledger carries milliseconds, so a sheet committed inside the
+  // same second as the first dig reads as the earlier of the two. That is the
+  // lenient direction deliberately — a wave's diggers take minutes and spend
+  // money, so a sub-second gap is not a pre-registration anybody could have
+  // meant — and it is why the probe for this rule pins the committer date
+  // rather than racing the clock.
   const sheet = Date.parse(sheetCommittedAt);
   const dig = Date.parse(firstDigAt);
   if (Number.isNaN(sheet) || Number.isNaN(dig)) {

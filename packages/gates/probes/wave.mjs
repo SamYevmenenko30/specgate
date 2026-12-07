@@ -1681,10 +1681,22 @@ export const probes = [
         assertStatus(s.run(['controls', 'DEMO-1']), 0, 'the controls');
         assertStatus(s.run(['dig', 'DEMO-1', '--only', 'T1']), 0, 'one digger');
         assertStatus(s.run(['sense', 'DEMO-1', '--tunnel', 'T1']), 0, 'the sensor');
-        // the sheet is rewritten and committed AFTER the digger ran
+        // The sheet is rewritten and committed AFTER the digger ran — and
+        // "after" is PINNED here rather than left to how fast the machine is.
+        // `git log --format=%cI` dates a commit to the SECOND while the dig
+        // ledger carries milliseconds, so a sheet committed 300 ms late inside
+        // the same second parses as 300 ms early and the rule reads as
+        // satisfied. MEASURED: this probe passed in one CI run and failed in
+        // the next one on the same wave code, which is the whole reason the
+        // committer date is set instead of raced.
         s.write('docs/waves/DEMO-1.metrics.md', SHEET.replace('reach: 3 of 4', 'reach: 1 of 1'));
         s.git('add', '-A');
-        s.git('-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'adjust the numbers');
+        process.env.GIT_COMMITTER_DATE = new Date(Date.now() + 120_000).toISOString();
+        try {
+          s.git('-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'adjust the numbers');
+        } finally {
+          delete process.env.GIT_COMMITTER_DATE;
+        }
         const res = s.run(['network', 'DEMO-1']);
         assertStatus(res, 1, 'a prediction written after the run');
         assertOut(res, 'WV18', 'the code');
