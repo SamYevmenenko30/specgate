@@ -459,8 +459,8 @@ $ node packages/cli/bin/specgate.mjs docs-links --config <that repo's preset> --
 
 ## What has not been run
 
-**The first real run, 2026-12-07.** 32 jobs, 30 of them green: 28 of the 30
-probe packs and the tree gates against this repository. The check names this
+**The first real run, 2026-12-07.** 30 jobs, 28 of them green: 26 of the 28
+probe packs, plus the tree gates against this repository and the demo corpus. The check names this
 page predicts are the ones that appeared — `tree / gates` and
 `packs (<name>) / gates`. Two packs were red, and NEITHER defect could appear
 on a laptop: `merge-check` read the empty `SPECGATE_BASE_REF` this workflow
