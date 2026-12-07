@@ -64,9 +64,9 @@ function adopted({ ledger = LINES, config = null } = {}) {
 }
 
 /** The tool, pointed at scratch everything: never the real `docs/`. */
-function dash(dir, repos, extra = []) {
+function dash(dir, repos, extra = [], env = null) {
   const args = [...repos.flatMap((r) => ['--repo', r]), '--ledger', join(dir, 'dash.jsonl'), '--out', join(dir, 'dash.md'), ...extra];
-  return runTool(dir, 'adoption-dashboard', args);
+  return runTool(dir, 'adoption-dashboard', args, env);
 }
 
 const eq = (got, want, what) => {
@@ -505,23 +505,34 @@ export const probes = [
     id: 'the-written-table-says-which-host-wrote-it-and-when',
     name: 'a dashboard that does not say where it was measured cannot be read a week later',
     run() {
-      const s = adopted();
-      try {
-        const res = dash(s.dir, [s.dir], ['--write']);
-        if (res.status !== 0) throw new ProbeFailure(`exited ${res.status}:\n${res.out}`);
-        const at = join(s.dir, 'dash.md');
-        if (!existsSync(at)) throw new ProbeFailure('--write wrote no table');
-        const table = readFileSync(at, 'utf8');
-        for (const [needle, what] of [
-          ['developer checkout', 'the kind of host'],
-          [new Date().toISOString().slice(0, 7), 'and the date it was written'],
-          ['git history', 'and where the trend lives'],
-        ]) {
-          if (!table.includes(needle)) {
-            throw new ProbeFailure(`the written table does not carry ${JSON.stringify(needle)} — ${what}`);
+      // The host kind is PINNED through the environment, both ways, and a
+      // fresh scratch repository per run so the second table cannot pass on
+      // the first one's row. It used to assert the literal
+      // `developer checkout` against whatever host happened to run it: the
+      // tool reads `CI`, a runner therefore writes `a CI runner`, and the
+      // probe could only pass off a runner. Nothing noticed until this
+      // repository's first CI run, because until then it had no remote.
+      for (const [ci, host] of [['', 'a developer checkout'], ['true', 'a CI runner']]) {
+        const s = adopted();
+        try {
+          const res = dash(s.dir, [s.dir], ['--write'], { CI: ci });
+          if (res.status !== 0) throw new ProbeFailure(`CI=${JSON.stringify(ci)} exited ${res.status}:\n${res.out}`);
+          const at = join(s.dir, 'dash.md');
+          if (!existsSync(at)) throw new ProbeFailure(`CI=${JSON.stringify(ci)}: --write wrote no table`);
+          const table = readFileSync(at, 'utf8');
+          for (const [needle, what] of [
+            [host, 'the kind of host'],
+            [new Date().toISOString().slice(0, 7), 'and the date it was written'],
+            ['git history', 'and where the trend lives'],
+          ]) {
+            if (!table.includes(needle)) {
+              throw new ProbeFailure(
+                `CI=${JSON.stringify(ci)}: the written table does not carry ${JSON.stringify(needle)} — ${what}`,
+              );
+            }
           }
-        }
-      } finally { s.cleanup(); }
+        } finally { s.cleanup(); }
+      }
     },
   },
 ];

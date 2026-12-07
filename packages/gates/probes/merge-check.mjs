@@ -636,6 +636,33 @@ export const probes = [
     },
   },
   {
+    id: 'MC00-empty-base-env',
+    name: 'an empty SPECGATE_BASE_REF is a variable nobody set, not a ref named ""',
+    run() {
+      // Both directions, because the defect had two faces: with a base branch
+      // to find, an empty variable must not stop the gate from reading the
+      // merge; with none, the reason must be the missing BRANCH and not a ref
+      // whose name is empty. Locally this probe passed before the fix as well
+      // — the variable is simply unset on a laptop — so it is set HERE rather
+      // than left to the environment, which is what made the defect invisible
+      // until this repository's first CI run.
+      const env = { SPECGATE_BASE_REF: '' };
+      const s = gitScratch({ files: MIGRATIONS, branchFiles: { 'docs/note.md': 'x\n' } });
+      try {
+        const res = runGate(s.dir, GATE, [], env);
+        assertNotOut(res, 'is not a commit', 'MC00-empty-base-env — the empty variable was read as a ref');
+        assertStatus(res, OK, 'MC00-empty-base-env — the merge was not read');
+      } finally { s.cleanup(); }
+      const t = gitScratch({ files: MIGRATIONS, branchFiles: { 'docs/note.md': 'x\n' } });
+      try {
+        t.git('branch', '-D', 'main');
+        const res = runGate(t.dir, GATE, [], env);
+        assertStatus(res, CANNOT_RUN, 'MC00-empty-base-env — no base');
+        assertOut(res, 'no base branch found', 'MC00-empty-base-env — the reason was not named');
+      } finally { t.cleanup(); }
+    },
+  },
+  {
     id: 'MC00-not-git',
     name: 'no git is CANNOT RUN — there is no merge to read',
     run() {

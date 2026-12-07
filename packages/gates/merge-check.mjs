@@ -98,7 +98,17 @@ export async function mergeCheck({
     throw err;
   }
 
-  const ref = base ?? mc.base ?? process.env.SPECGATE_BASE_REF ?? null;
+  // An EMPTY `SPECGATE_BASE_REF` is a variable nobody set, not a ref whose
+  // name is the empty string. MEASURED on the first CI run this repository
+  // ever had: `gates.yml` fills that variable from `github.base_ref`, which is
+  // empty on a push event, `??` kept the empty string, and `resolveBase` then
+  // reported `"" is not a commit` — 30 of this pack's 34 probes, every one
+  // that reads a merge. The four other gates that read the same variable
+  // guard it with `named ? [named] : [...fallbacks]` and were green; this one
+  // handed it straight to `resolveBase`. An explicit `--base ""` is left to
+  // say what it says: the defect is reading the ENVIRONMENT as a ref.
+  const fromEnv = process.env.SPECGATE_BASE_REF?.trim() || null;
+  const ref = base ?? mc.base ?? fromEnv;
   const resolved = resolveBase(git, ref);
   if (resolved.error !== null) return cannotRun('MC00', resolved.error);
 

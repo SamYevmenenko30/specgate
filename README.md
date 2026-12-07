@@ -57,7 +57,7 @@ specgate ready          ✓ ported — 32 probes; one command, one block, and a
                           nor a pass
 specgate ready-history  ✓ the recorded runs, and what differs between them
 specgate lights         ✓ ported — the lane table, running nothing
-specgate gate-probes    ✓ the gate that checks the others — 758 probes, one
+specgate gate-probes    ✓ the gate that checks the others — 759 probes, one
                           addressable pack per gate and `--probe <id>` for one
                           probe by name. An id nobody matches is CANNOT RUN,
                           and a narrowed run says how many of the set it ran
@@ -70,7 +70,7 @@ specgate mutants        ✓ ported — 31 probes; does the test that cites S4 NO
                           statement's own words, one planted at a time in a
                           throwaway worktree, judged by whether THAT test
                           failed. `--plan` says what it would cost first
-specgate merge-check    ✓ ported — 34 probes; the MERGE RESULT holds no number
+specgate merge-check    ✓ ported — 35 probes; the MERGE RESULT holds no number
                           two sides allocated, no count in prose that disagrees
                           with the records it counts, and no new reference by
                           line number. It reads the tree no checkout holds

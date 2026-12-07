@@ -97,9 +97,10 @@ probes average 0.6 s — which is the other reason `gate-probes --json` carries
 per-probe timings now.
 
 What to read instead is the per-group cost. Re-measured 2026-12-01 on the whole
-set — **715 probes, 366.0 s of probe time**, at a load average of 5.6 (758 since
-SG-D8, SG-E8, SG-D9, SG-D10, the README-count probe and the one that pins the
-pair below; the per-group split below is not re-timed) — with
+set — **715 probes, 366.0 s of probe time**, at a load average of 5.6 (759 since
+SG-D8, SG-E8, SG-D9, SG-D10, the README-count probe, the one that pins the
+pair below and the one that pins an empty base ref; the per-group split below
+is not re-timed) — with
 every number taken from `gate-probes --json`, which carries a per-probe time for
 exactly this reason. Three rows of an earlier version of this table had the
 wrong probe count in them, and the version before that still said "the set is
@@ -237,7 +238,7 @@ only question management will ask.
 | bucket | what belongs in it | here |
 |---|---|---|
 | **every push** (and every PR) | anything whose cost is in seconds: every gate in this framework, and the one probe per pack that proves the pack is not dead | the nine lanes that are not the probe set — **2.8 s in all** — and `--probe baseline`, 21 probes in **21.9 s** |
-| **the merge point** (push to the default branch) | anything whose cost is in minutes and whose signal is about the merged result rather than about this edit | the full probe set: 758 probes, 7.2 min of probe time, **16.66 runner-minutes** across 28 jobs |
+| **the merge point** (push to the default branch) | anything whose cost is in minutes and whose signal is about the merged result rather than about this edit | the full probe set: 759 probes, 7.2 min of probe time, **16.66 runner-minutes** across 28 jobs |
 | **on demand** | anything that spends money, or hours | `specgate wave` (an API key, in a loop), `specgate mutants` (9 027 mutants on the largest corpus), `specgate audit` (a model) |
 
 A lane declares its bucket where the lane is declared — `ready.steps[].when`,
@@ -288,11 +289,11 @@ repositories' rows come from a developer's machine and go visibly stale — with
 a date — instead of being deleted every Monday. The committed file is a view of
 `docs/measurements/adoption.jsonl`, which is the trend.
 
-It has never run, like every workflow here, and it carries one decision nobody
-has made: `contents: write` and a bot identity committing to the default
-branch. The alternative is an artifact somebody commits by hand, which keeps
-the history human and loses the schedule's point. It belongs with the home
-(SG-E6).
+It has never run — it is not in this repository — and it carries one decision
+nobody has made: `contents: write` and a bot identity committing to the
+default branch. The alternative is an artifact somebody commits by hand,
+which keeps the history human and loses the schedule's point. It belongs
+with whoever ends up running the schedule.
 
 ## The shortest version: two lines in the job you already have
 
@@ -457,6 +458,18 @@ $ node packages/cli/bin/specgate.mjs docs-links --config <that repo's preset> --
 ```
 
 ## What has not been run
+
+**The first real run, 2026-12-07.** 32 jobs, 30 of them green: 28 of the 30
+probe packs and the tree gates against this repository. The check names this
+page predicts are the ones that appeared — `tree / gates` and
+`packs (<name>) / gates`. Two packs were red, and NEITHER defect could appear
+on a laptop: `merge-check` read the empty `SPECGATE_BASE_REF` this workflow
+sets on a push event as a ref whose name is `""` (30 of its 34 probes), and one
+`adoption` probe asserted the host kind of the machine it was written on, which
+a runner is not. Both are fixed and each is pinned by a probe that fails
+against the old code. What this run still says nothing about: required checks,
+`skipped` counting as one, and rulesets — this repository has none of them, so
+those claims below still come from the four source repositories.
 
 **None of these workflows had ever executed** while the repository they were
 written in had no remote (SG-E6: name, home, licence, owner), so there was no
