@@ -251,7 +251,8 @@ export default {
   // stub on the command line rather than by a run.
   //
   // `audit-present` CANNOT RUN for the same reason `review-present` cannot: the
-  // artifact is a pull request comment and there is no remote. `--artifact
+  // artifact is a pull request comment, and there are no pull requests here
+  // and no token to read them with. `--artifact
   // FILE` rehearses the whole arithmetic locally and writes no status, and that
   // is the path this card was built against — including on its own HEAD~1,
   // where it found two stale counts in this repository's prose.
@@ -283,10 +284,11 @@ export default {
 
   // `review-present` is NOT configured here, and that is the honest state
   // rather than a gap: it reads a pull request's comments and writes a commit
-  // status, and this repository has no remote. `reviewPresent.forge` stays null
-  // and the gate says CANNOT RUN — which is also why it is not in `ready.steps`
-  // above: a lane that can never answer would make `ready` permanently red for
-  // a reason that is about the repository's home (SG-E6), not about the commit.
+  // status, and nothing here declares a forge or holds a token to write one.
+  // `reviewPresent.forge` stays null and the gate says CANNOT RUN — which is
+  // also why it is not in `ready.steps` above: a lane that can never answer
+  // would make `ready` permanently red for a reason that is about this
+  // repository's setup, not about the commit.
   //
   // What proves the gate works meanwhile is its pack: 43 probes, a stub forge
   // adapter for the logic and a stub `gh` on PATH for the shipped command

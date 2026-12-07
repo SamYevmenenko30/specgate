@@ -18,8 +18,8 @@
  *   (no --repo)         THIS repository's recorded runs — `.specgate/ready.jsonl`
  *                       — priced as CI would run them: one job per probe pack
  *                       plus the tree lanes. An ESTIMATE, labelled as one,
- *                       because this repository has no remote and its
- *                       workflows have never executed.
+ *                       because a recorded local run is not a billable
+ *                       minute: only `--repo` reads those.
  *
  * `gh` is a dependency of the first mode only, the same way `review-present`
  * depends on it: absent or unauthenticated is CANNOT RUN naming the fix, not a

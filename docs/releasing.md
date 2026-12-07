@@ -139,13 +139,14 @@ them as releases nobody could install.
 
 ## What is not true here yet
 
-- **Nothing has ever been published, and no tag has ever been pushed**, because
-  this repository has no remote (SG-E6). `v0.3.0` exists
-  in this checkout and nowhere else. `npm publish` refuses on its own: the
-  manifest is `private` and `UNLICENSED`. Who publishes, and where, is the half
-  of SG-E6 that is an action rather than a decision.
-- **No workflow here has ever executed**, so the release job in
-  [ci.md](ci.md) is rehearsed prose like every other.
+- **Nothing has ever been published and no tag has ever been pushed here**, so
+  no version in the changelog is a version anybody can install from this
+  repository — which is why `releases.changelog` is off in its config, and the
+  gate says so on every run. `npm publish` refuses on its own: the manifest is
+  `private` and the licence is proprietary. Who publishes, and where, is still
+  an open action rather than a decision.
+- **The release job in [ci.md](ci.md) has never executed.** The workflows that
+  run on every push have, since 2026-12-07; that one waits for a tag.
 - The version on a verdict line comes from the manifest and says `unknown` when
   a copy was vendored without one. That is honest and it is also the one case
   where the ledger is read strictly: **a copy that cannot name itself honours no
