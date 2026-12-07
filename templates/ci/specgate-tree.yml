@@ -1,0 +1,59 @@
+# Copy to .github/workflows/specgate-tree.yml.
+#
+# ONLY IF YOU DO NOT WANT THE DEVDEPENDENCY. With `specgate` installed, two
+# lines in the job you already have do the same thing and there is nothing to
+# adopt:
+#
+#     - run: npx specgate gate-probes
+#     - run: npx specgate spec-gate --touched --base "origin/${{ github.base_ref }}"
+#
+# The whole of the tree-gate adoption: one `uses:` line, no dependency added to
+# your project, nothing installed in your repository. The gates are checked out
+# from the framework's own repository and run against yours, so your branch
+# cannot edit the code that is judging it.
+#
+# Two values to fill in, both of them ONE decision: where the framework lives
+# (SG-E6) and which ref you pin. Pin a tag or a commit, never a branch — a
+# floating gate set is a gate set that changes under you, and the day it does
+# you will be reading your own diff for the cause.
+#
+# What this reports: a check named `specgate / gates`. Require it in your
+# ruleset.
+
+name: specgate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+concurrency:
+  group: specgate-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  specgate:
+    uses: <owner>/specgate/.github/workflows/gates.yml@<tag>
+    with:
+      specgate-repository: <owner>/specgate
+      specgate-ref: <tag>
+      # Start with the gates that need no convention of yours beyond a config
+      # file. `board` wants board.dir, and says CANNOT RUN — not pass — without
+      # it, so add it when you have one.
+      gates: 'gate-probes spec-gate docs-links'
+      # One job per probe pack is the shape this repository uses, and it is
+      # worth copying once you have more than a couple of gates: a red check
+      # then NAMES the gate that stopped doing what its row claims, instead of
+      # saying "the probe set is red". It is a `strategy.matrix` over
+      # `specgate gate-probes --gate <pack>` — see
+      # .github/workflows/ci.yml in the framework's own repository.
+      #
+      # Do NOT wire it with `needs:`. A job whose `needs` failed reports
+      # `skipped`, and GitHub counts a skipped required check as satisfied.
+      # 1 is enough while nothing here reads history; 0 the moment you add
+      # `board` with a ticket trailer, or spec-gate's `--touched`.
+      fetch-depth: 1

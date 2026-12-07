@@ -1,0 +1,182 @@
+name: gates
+
+# THE REUSABLE WORKFLOW. The caller decides WHEN (its own `on:`) and WHICH
+# (the `gates` input); this file decides HOW, once, for every repository that
+# consumes it. Copying a workflow into each repository instead is how the drift
+# this framework measures reproduces itself one layer up — 45 169 lines of gate
+# code in four repositories with not one shared line, and the YAML around it
+# was heading the same way.
+#
+# Three things it refuses to get wrong, each learned from a real failure:
+#
+# 1. THE THREE-WAY VERDICT SURVIVES. A gate exits 0 pass, 1 fail, 2 could not
+#    run, and `run:` collapses every non-zero into "the step failed". So the
+#    exit code is read here and reported by name: a gate that COULD NOT RUN is
+#    not a gate that passed, and neither of them is a gate that crashed. All
+#    three are non-green — "cannot verify" is not a pass — but a human reading
+#    the summary can tell which happened, which is the difference between
+#    fixing a spec and fixing a checkout.
+#
+# 2. NO JOB-LEVEL `if`. A job skipped by an `if` reports conclusion `skipped`,
+#    GitHub counts that as satisfying a required check, and it evaluates the
+#    LATEST run per check name — so one skipped re-run silently overwrites a
+#    red verdict and unblocks the merge. A required check that never reports at
+#    all blocks, which is the safe direction; a required check that reports
+#    `skipped` does not. Everything here always runs and always reports.
+#
+# 3. THE GATES RUN FROM ONE PLACE. With `specgate-repository` set, the gate
+#    code is checked out from the framework's own repository and the branch
+#    under test cannot edit it. Without it the caller IS the framework (this
+#    repository) and the gate-change gate is what makes a gate edit loud.
+#
+# A repository that already installs specgate as a devDependency does not need
+# this file at all: `npx specgate <gate>` in the CI job it already has does the
+# same thing. This exists so that adopting the gates costs no change to anyone's
+# package.json.
+#
+# The split of what runs here and what runs once at the merge point is in
+# docs/ci.md. Short version: these gates read the TREE and cost seconds, so
+# they run on every push; the gates that read the branch's HISTORY and cost
+# minutes belong on the pull request, once.
+
+on:
+  workflow_call:
+    inputs:
+      gates:
+        description: >-
+          Which gates to run, space-separated, in order. Every one named is
+          run, even after an earlier failure: fixing gates one per push is the
+          slowest loop there is.
+        type: string
+        default: 'gate-probes spec-gate docs-links board'
+      node-version:
+        description: >-
+          Node to run the gates on. Measured: the whole gate set and all its
+          probes run on 18, 20, 22 and 24, so this only has to be a Node your
+          runner already has.
+        type: string
+        default: '22'
+      fetch-depth:
+        description: >-
+          0 for the gates that need history (gate-change, spec-gate --touched,
+          red-check). 1 is enough for the tree gates and is faster on a large
+          repository.
+        type: number
+        default: 0
+      base-ref:
+        description: >-
+          The branch's base, for the history gates. Empty on a pull request
+          means `origin/<the PR's base>`, which is what you want.
+        type: string
+        default: ''
+      extra-args:
+        description: 'Passed to every gate — e.g. `--config packages/specgate.config.mjs`.'
+        type: string
+        default: ''
+      specgate-repository:
+        description: >-
+          owner/name of the framework repository, for a repository that
+          consumes the gates rather than containing them. Empty means the
+          checkout already has them.
+        type: string
+        default: ''
+      specgate-ref:
+        description: 'The ref of that repository to run. Pin it: a floating gate set is a gate set that changes under you.'
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  gates:
+    runs-on: ubuntu-24.04
+    # Pinned, not `ubuntu-latest`: everything else here reads its version from a
+    # declared source, and a floating runner image was the one exception.
+    timeout-minutes: 15
+    env:
+      # The PR's labels, for the gates that read a declaration. A called
+      # workflow sees the CALLER's event, so this is the pull request's own.
+      SPECGATE_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+    steps:
+      - name: Check out the repository under test
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: ${{ inputs.fetch-depth }}
+          filter: blob:none # history only; old file contents arrive on demand
+
+      # Into the workspace, because actions/checkout cannot write outside it.
+      # `.specgate` is in the default docsLinks skip list for exactly this
+      # reason: without it the link gate would read the framework's own 55
+      # documents as if they were the caller's.
+      - name: Check out the gates
+        if: inputs.specgate-repository != ''
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.specgate-repository }}
+          ref: ${{ inputs.specgate-ref }}
+          path: .specgate
+          persist-credentials: false
+
+      - name: Where the gates are
+        id: where
+        env:
+          REPO: ${{ inputs.specgate-repository }}
+        run: |
+          set -euo pipefail
+          if [ -n "$REPO" ]; then home=.specgate; else home=.; fi
+          if [ ! -f "$home/packages/cli/bin/specgate.mjs" ]; then
+            echo "::error::no specgate at $home — this repository does not contain the gates, so pass specgate-repository"
+            exit 1
+          fi
+          echo "home=$home" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node-version }}
+
+      # THERE IS NO INSTALL STEP, and that is not an omission. The gates have no
+      # dependencies and nothing here is imported by package name, so there is
+      # nothing to resolve: no lockfile, no workspace, no corepack, and no
+      # opinion about whether this repository uses npm, pnpm, yarn or bun. A
+      # probe holds that property in place.
+
+      - name: Run the gates
+        id: run
+        env:
+          HOME_DIR: ${{ steps.where.outputs.home }}
+          GATES: ${{ inputs.gates }}
+          EXTRA: ${{ inputs.extra-args }}
+          SPECGATE_BASE_REF: >-
+            ${{ inputs.base-ref != '' && inputs.base-ref
+                || (github.base_ref != '' && format('origin/{0}', github.base_ref) || '') }}
+        run: |
+          set -uo pipefail
+          cli="$HOME_DIR/packages/cli/bin/specgate.mjs"
+          worst=0
+          {
+            echo "| gate | verdict |"
+            echo "|---|---|"
+          } > summary.md
+          for gate in $GATES; do
+            echo "::group::$gate"
+            # shellcheck disable=SC2086
+            node "$cli" "$gate" $EXTRA
+            rc=$?
+            echo "::endgroup::"
+            case $rc in
+              0) verdict='pass' ;;
+              1) verdict='**FAIL**' ;;
+              2) verdict='**CANNOT RUN** — not a pass' ;;
+              *) verdict="**CRASHED** (exit $rc) — the gate itself is broken" ;;
+            esac
+            echo "| \`$gate\` | $verdict |" >> summary.md
+            [ "$rc" -gt "$worst" ] && worst=$rc
+            [ "$rc" -eq 0 ] || echo "::error title=$gate::$verdict"
+          done
+          cat summary.md >> "$GITHUB_STEP_SUMMARY"
+          cat summary.md
+          # Every non-zero verdict blocks, and the job's own exit code carries
+          # the worst one so a re-run tells you which kind it was without
+          # opening the log.
+          exit "$worst"

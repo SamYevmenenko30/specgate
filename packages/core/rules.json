@@ -1,0 +1,1000 @@
+{
+  "generated": "by `specgate release-check --write`; the schedule is hand-written. See docs/releasing.md.",
+  "rules": [
+    {
+      "code": "AC00",
+      "gate": "arch-check",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "AC01",
+      "gate": "arch-check",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "AC02",
+      "gate": "arch-check",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "AC03",
+      "gate": "arch-check",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "AC04",
+      "gate": "arch-check",
+      "since": "0.3.0",
+      "hardens": null,
+      "why": "a declared dependency no import uses \u2014 usually work in progress, and nothing here has measured what hardening it would cost a real model. `architecture.declaredUnused: 'fail'` hardens it today"
+    },
+    {
+      "code": "AC05",
+      "gate": "arch-check",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "AC06",
+      "gate": "arch-check",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "AC07",
+      "gate": "arch-check",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "AC08",
+      "gate": "arch-check",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "AC09",
+      "gate": "arch-check",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "AC10",
+      "gate": "arch-check",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "AC11",
+      "gate": "arch-check",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "AC12",
+      "gate": "arch-check",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "AD00",
+      "gate": "audit",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "AD01",
+      "gate": "audit",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "AU00",
+      "gate": "audit-present",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "AU01",
+      "gate": "audit-present",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "AU02",
+      "gate": "audit-present",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "AU03",
+      "gate": "audit-present",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "AU04",
+      "gate": "audit-present",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "AU05",
+      "gate": "audit-present",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "AU06",
+      "gate": "audit-present",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "AU07",
+      "gate": "audit-present",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "BD00",
+      "gate": "board",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "BD01",
+      "gate": "board",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "BD02",
+      "gate": "board",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "BD03",
+      "gate": "board",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "BD04",
+      "gate": "board",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "BD05",
+      "gate": "board",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "BD06",
+      "gate": "board",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "BD07",
+      "gate": "board",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "BD08",
+      "gate": "board",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "BD09",
+      "gate": "board",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "BD10",
+      "gate": "board",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "BD11",
+      "gate": "board",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "CS00",
+      "gate": "cost",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "CT00",
+      "gate": "citations",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "CT01",
+      "gate": "citations",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "CT02",
+      "gate": "citations",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "CT03",
+      "gate": "citations",
+      "since": "0.3.0",
+      "hardens": null,
+      "why": "a citation scoped to a ticket with no spec: nothing can say whether the ids are right, so this is an advisory by nature and is not scheduled to harden"
+    },
+    {
+      "code": "CT04",
+      "gate": "citations",
+      "since": "0.3.0",
+      "hardens": "0.5.0",
+      "why": "a citation that names no ticket resolves to nothing; 98% of statement ids in the largest corpus are defined by more than one spec, so a bare id cites 143 statements at once. `citations --qualify --write` proves the ones it can; `citations.scope: 'qualified'` hardens it today. MOVED from 0.4.0 to 0.5.0 on 2026-12-02: RL09 refused the 0.4.0 entry for not naming it, which is how I noticed that its note period was 0.3.0 \u2014 a version TAGGED IN ONE CHECKOUT and pushed nowhere, so nobody could price the upgrade it was warning about. The arithmetic was satisfied and the purpose was not; the period starts again with the first version somebody outside this machine can take"
+    },
+    {
+      "code": "CT05",
+      "gate": "citations",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "DL00",
+      "gate": "docs-links",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "DL01",
+      "gate": "docs-links",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "DL02",
+      "gate": "docs-links",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "DR00",
+      "gate": "doctor",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "GC00",
+      "gate": "gate-change",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "GC01",
+      "gate": "gate-change",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "GC02",
+      "gate": "gate-change",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "GC03",
+      "gate": "gate-change",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "MC00",
+      "gate": "merge-check",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "MC01",
+      "gate": "merge-check",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "MC02",
+      "gate": "merge-check",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "MC03",
+      "gate": "merge-check",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "MC04",
+      "gate": "merge-check",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "MC05",
+      "gate": "merge-check",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "MC06",
+      "gate": "merge-check",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "MC07",
+      "gate": "merge-check",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "MC08",
+      "gate": "merge-check",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "MC09",
+      "gate": "merge-check",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "MC10",
+      "gate": "merge-check",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "MC11",
+      "gate": "merge-check",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "MU00",
+      "gate": "mutants",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "MU01",
+      "gate": "mutants",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "MU02",
+      "gate": "mutants",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "MU03",
+      "gate": "mutants",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "MU04",
+      "gate": "mutants",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "MU10",
+      "gate": "mutants",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "PD00",
+      "gate": "predictions",
+      "since": "0.4.0",
+      "hardens": "0.4.0"
+    },
+    {
+      "code": "PD01",
+      "gate": "predictions",
+      "since": "0.4.0",
+      "hardens": "0.4.0"
+    },
+    {
+      "code": "PD02",
+      "gate": "predictions",
+      "since": "0.4.0",
+      "hardens": "0.4.0"
+    },
+    {
+      "code": "PD03",
+      "gate": "predictions",
+      "since": "0.4.0",
+      "hardens": "0.4.0"
+    },
+    {
+      "code": "PD04",
+      "gate": "predictions",
+      "since": "0.4.0",
+      "hardens": "0.4.0"
+    },
+    {
+      "code": "PD05",
+      "gate": "predictions",
+      "since": "0.4.0",
+      "hardens": "0.4.0"
+    },
+    {
+      "code": "PD06",
+      "gate": "predictions",
+      "since": "0.4.0",
+      "hardens": "0.4.0"
+    },
+    {
+      "code": "PD07",
+      "gate": "predictions",
+      "since": "0.4.0",
+      "hardens": "0.4.0"
+    },
+    {
+      "code": "PD08",
+      "gate": "predictions",
+      "since": "0.4.0",
+      "hardens": "0.4.0"
+    },
+    {
+      "code": "RC00",
+      "gate": "red-check",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "RC01",
+      "gate": "red-check",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "RC02",
+      "gate": "red-check",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "RC03",
+      "gate": "red-check",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "RC04",
+      "gate": "red-check",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "RC05",
+      "gate": "red-check",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "RC06",
+      "gate": "red-check",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "RC07",
+      "gate": "red-check",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "RC08",
+      "gate": "red-check",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "RC09",
+      "gate": "red-check",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "RD00",
+      "gate": "ready",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "RD01",
+      "gate": "ready",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "RD02",
+      "gate": "ready",
+      "since": "0.4.0",
+      "hardens": "0.5.0",
+      "why": "the probe set did not RUN in this run, which is a different claim from the probe COUNT this rule used to check. A note first because a repository whose `ready.steps` has no `gate-probes` lane gets READY today \u2014 docs/adoption.md puts the probe set inside `verify` in month 2, so every adopter in weeks 1-4 is that repository. `rules: { harden: ['RD02'] }` makes it disqualify every gate lane now"
+    },
+    {
+      "code": "RD03",
+      "gate": "ready",
+      "since": "0.4.0",
+      "hardens": "0.5.0",
+      "why": "every failing unit of a lane passed when run ALONE, so nothing survived isolation and the lane's verdict cannot be read. A note until 0.5.0 because RL10 refused it at 0.4.0 and the refusal was obeyed rather than patched. The case for hardening it today is real and was not acted on: the rule is unreachable without `ready.steps[].rerun`, a key that did not exist before 0.4.0, and when it does fire it turns exit 1 into exit 2 \u2014 it cannot redden a green run. Weakening a release-policy gate so that the author's own new rule may bite is the wrong trade, and the escape hatch the policy already offers is the right one: `rules: { harden: ['RD03'] }`, which is what this repository itself does. An adopter who adds `rerun` in 0.4.0 gets the asking, the record and a note; from 0.5.0 the verdict is withheld."
+    },
+    {
+      "code": "RL00",
+      "gate": "release-check",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "RL01",
+      "gate": "release-check",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "RL02",
+      "gate": "release-check",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "RL03",
+      "gate": "release-check",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "RL04",
+      "gate": "release-check",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "RL05",
+      "gate": "release-check",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "RL06",
+      "gate": "release-check",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "RL07",
+      "gate": "release-check",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "RL08",
+      "gate": "release-check",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "RL09",
+      "gate": "release-check",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "RL10",
+      "gate": "release-check",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "RP00",
+      "gate": "review-post",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "RP01",
+      "gate": "review-post",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "RV00",
+      "gate": "review-present",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "RV01",
+      "gate": "review-present",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "RV02",
+      "gate": "review-present",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "RV03",
+      "gate": "review-present",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "RV04",
+      "gate": "review-present",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "RV05",
+      "gate": "review-present",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "RV06",
+      "gate": "review-present",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "SG00",
+      "gate": "spec-gate",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "SG01",
+      "gate": "spec-gate",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "SG02",
+      "gate": "spec-gate",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "SG03",
+      "gate": "spec-gate",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "SG04",
+      "gate": "spec-gate",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "SG05",
+      "gate": "spec-gate",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "SG06",
+      "gate": "spec-gate",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "SG07",
+      "gate": "spec-gate",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "SG08",
+      "gate": "spec-gate",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "SG09",
+      "gate": "spec-gate",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "SG10",
+      "gate": "spec-gate",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "SG11",
+      "gate": "spec-gate",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "SG12",
+      "gate": "spec-gate",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "SG13",
+      "gate": "spec-gate",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "SG14",
+      "gate": "spec-gate",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "SG15",
+      "gate": "spec-gate",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "SG16",
+      "gate": "spec-gate",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "SG17",
+      "gate": "spec-gate",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "SG18",
+      "gate": "spec-gate",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "SG19",
+      "gate": "spec-gate",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "SG20",
+      "gate": "spec-gate",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "TG00",
+      "gate": "test-guard",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "TG01",
+      "gate": "test-guard",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "TG02",
+      "gate": "test-guard",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "TG03",
+      "gate": "test-guard",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "TG04",
+      "gate": "test-guard",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "TG05",
+      "gate": "test-guard",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "TG06",
+      "gate": "test-guard",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "TG07",
+      "gate": "test-guard",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "TG08",
+      "gate": "test-guard",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "TG09",
+      "gate": "test-guard",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "WV00",
+      "gate": "wave",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "WV01",
+      "gate": "wave",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "WV02",
+      "gate": "wave",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "WV03",
+      "gate": "wave",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "WV04",
+      "gate": "wave",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "WV05",
+      "gate": "wave",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "WV06",
+      "gate": "wave",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "WV07",
+      "gate": "wave",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "WV08",
+      "gate": "wave",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "WV09",
+      "gate": "wave",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "WV10",
+      "gate": "wave",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "WV11",
+      "gate": "wave",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "WV12",
+      "gate": "wave",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "WV13",
+      "gate": "wave",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "WV14",
+      "gate": "wave",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "WV15",
+      "gate": "wave",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "WV16",
+      "gate": "wave",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "WV17",
+      "gate": "wave",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "WV18",
+      "gate": "wave",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "WV19",
+      "gate": "wave",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "WV20",
+      "gate": "wave",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "WV21",
+      "gate": "wave",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    },
+    {
+      "code": "WV22",
+      "gate": "wave",
+      "since": "0.3.0",
+      "hardens": "0.3.0"
+    }
+  ]
+}

@@ -1,0 +1,1246 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://specgate.dev/pipeline.schema.json",
+  "title": "specgate.config",
+  "description": "Generated from DEFAULTS by packages/core/src/schema.mjs — do not edit. It makes the file editable; `specgate doctor` is what says whether an adoption is correct. Rules a schema cannot express (a {file} in redCheck.run, a step being a gate XOR a command, the trailer subsets) are refused by validate() and described on their keys.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "specsDir": {
+      "type": "string",
+      "default": "docs/specs",
+      "description": "Where the specs live, relative to the repository root."
+    },
+    "ticketPrefixes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Prefixes a spec id may use. [] means any PREFIX-<n>."
+    },
+    "requireFrontMatter": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "idSource": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "front-matter",
+          "h1",
+          "filename"
+        ]
+      },
+      "default": [
+        "front-matter",
+        "h1",
+        "filename"
+      ]
+    },
+    "noneMarkers": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "placeholderMarkers": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "requireSections": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "sectionNames": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "statements": {
+          "type": "string",
+          "default": "Statements"
+        },
+        "acceptance": {
+          "type": "string",
+          "default": "Acceptance criteria"
+        },
+        "questions": {
+          "type": "string",
+          "default": "Open questions"
+        }
+      }
+    },
+    "minStatements": {
+      "type": "integer",
+      "default": 1
+    },
+    "idScope": {
+      "enum": [
+        "per-spec",
+        "global-unique"
+      ],
+      "default": "per-spec"
+    },
+    "refuseGaps": {
+      "type": "boolean",
+      "default": true
+    },
+    "blockOnUnansweredQuestions": {
+      "type": "boolean",
+      "default": true
+    },
+    "requireAcMap": {
+      "type": "boolean",
+      "default": true
+    },
+    "acRowHome": {
+      "enum": [
+        "statement",
+        "declared"
+      ],
+      "default": "statement"
+    },
+    "acRowHomeMarkers": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "citationScope": {
+      "enum": [
+        "spec",
+        "ticket"
+      ],
+      "default": "spec"
+    },
+    "fileNameRule": {
+      "enum": [
+        "exact",
+        "id-prefix"
+      ],
+      "default": "id-prefix"
+    },
+    "ignore": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "docsLinks": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "skipDirs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "ignore": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        }
+      }
+    },
+    "board": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "dir": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "description": "The board in git. null — this repository has no board, and the gate says CANNOT RUN rather than passing."
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "columnFrom": {
+          "enum": [
+            "folder",
+            "front-matter"
+          ],
+          "default": "folder"
+        },
+        "columnKey": {
+          "type": "string",
+          "default": "column"
+        },
+        "idKey": {
+          "type": "string",
+          "default": "id"
+        },
+        "dependsKey": {
+          "type": "string",
+          "default": "depends_on"
+        },
+        "specKey": {
+          "type": "string",
+          "default": "spec"
+        },
+        "specWaiverKey": {
+          "type": "string",
+          "default": "spec_waiver"
+        },
+        "specFromColumn": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "wipColumn": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "wipLimit": {
+          "type": "integer",
+          "default": 1
+        },
+        "ticketTrailer": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        }
+      }
+    },
+    "mergeCheck": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "base": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "spaces": {
+          "type": "string",
+          "default": "auto"
+        },
+        "minFiles": {
+          "type": "integer",
+          "default": 3
+        },
+        "registries": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "notSpaces": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "indexes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "citations": {
+          "type": "boolean",
+          "default": true
+        },
+        "skipDirs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "ignore": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        }
+      }
+    },
+    "testFiles": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "test": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Suffixes, matched with endsWith — not globs. `.test.ts`, `Tests.cs`."
+        },
+        "supportDirs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "configFiles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "snapshots": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "impl": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Implementation, defined POSITIVELY. Empty means by exclusion — anything not guarded and not `neutral`."
+        },
+        "neutral": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "lanes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "dir",
+              "ext"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "dir": {
+                "type": "string",
+                "description": "A path PREFIX, not a glob: one lane, one directory."
+              },
+              "ext": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "The suffixes THIS lane's runner collects — the collector, not a preference."
+              },
+              "specDir": {
+                "enum": [
+                  "ticket",
+                  "none"
+                ]
+              },
+              "caseFile": {
+                "enum": [
+                  "S<n>_<slug>",
+                  "free"
+                ]
+              },
+              "caseFilePattern": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "A regex, when neither caseFile form fits. Named groups `assertion` and `slug` are read."
+              },
+              "skeletonDir": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "supportDirs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "additionalProperties": false
+          },
+          "default": [],
+          "description": "The spec-test jurisdictions. Only inside a lane does an unplaceable path become CANNOT VERIFY, which is why lanes are opt-in."
+        },
+        "ignore": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "redCheck": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "run": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "description": "The command that runs ONE test file, with `{file}` where the path goes. null — the gate cannot measure anything and says so."
+        },
+        "adapter": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "default": 180000
+        },
+        "borrow": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "assertionClasses": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "noTests": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "environment": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "harness": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "symbol": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "hardCrash": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "supportFrom": {
+          "enum": [
+            "dir",
+            "none"
+          ],
+          "default": "dir"
+        },
+        "exemptTrailer": {
+          "type": "string",
+          "default": "red-check-exempt"
+        },
+        "crashAcceptedTrailer": {
+          "type": "string",
+          "default": "crash-red-accepted"
+        },
+        "minReason": {
+          "type": "integer",
+          "default": 20
+        },
+        "requireTests": {
+          "type": "boolean",
+          "default": false
+        },
+        "runCase": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "description": "The command that runs ONE CASE, with `{case}` or `{caseTitle}`. Both arrive regex-escaped and shell-quoted: do not quote them again."
+        },
+        "caseSeparator": {
+          "type": "string",
+          "default": " "
+        },
+        "services": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "env",
+              "ports",
+              "nameMatches"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "env": {
+                "type": "string",
+                "description": "The variable carrying the connection URL."
+              },
+              "hosts": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "ports": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                },
+                "minItems": 1,
+                "description": "Required. A port the URL does not state is UNKNOWN, not a default."
+              },
+              "nameMatches": {
+                "type": "string",
+                "description": "Required. A regex the database name must match."
+              },
+              "notSameAs": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "A variable this one must not equal — two names for one URL is the development database wearing a test name."
+              }
+            },
+            "additionalProperties": false
+          },
+          "default": [],
+          "description": "What a run may talk to. Each entry must name `ports` AND `nameMatches`: the recorded failure is a guard that checked a test database's name and not its port."
+        }
+      }
+    },
+    "architecture": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "map": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "passports": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "modulesDir": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "packagePattern": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "keys": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "modules": {
+              "type": "string",
+              "default": "modules"
+            },
+            "name": {
+              "type": "string",
+              "default": "name"
+            },
+            "dependsOn": {
+              "type": "string",
+              "default": "dependsOn"
+            },
+            "exports": {
+              "type": "string",
+              "default": "exports"
+            },
+            "layers": {
+              "type": "string",
+              "default": "platform"
+            }
+          }
+        },
+        "requireFiles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "rootAllows": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "noModuleDeps": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "publicFiles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "mayNotReExport": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "indexFiles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sourceExtensions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "ignore": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "declaredUnused": {
+          "enum": [
+            "note",
+            "fail"
+          ],
+          "default": "note"
+        }
+      }
+    },
+    "reviewPresent": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "forge": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "context": {
+          "type": "string",
+          "default": "review-present"
+        },
+        "marker": {
+          "type": "string",
+          "default": "specgate-review"
+        },
+        "requireNonAuthor": {
+          "type": "boolean",
+          "default": true
+        },
+        "coverage": {
+          "enum": [
+            "files",
+            "head"
+          ],
+          "default": "files"
+        },
+        "coverageExempt": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "severities": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "descriptionLimit": {
+          "type": "integer",
+          "default": 140
+        }
+      }
+    },
+    "testGuard": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "trailers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "changeTrailers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "deletionTrailers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "label": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "description": "A blanket waiver label. null — none, which is fail-closed: one legitimate conflict otherwise disarms the gate for the branch's life."
+        },
+        "labelsEnv": {
+          "type": "string",
+          "default": "SPECGATE_LABELS"
+        },
+        "minReason": {
+          "type": "integer",
+          "default": 20
+        },
+        "addedThenBent": {
+          "enum": [
+            "mixed-commit",
+            "any-later-commit"
+          ],
+          "default": "mixed-commit"
+        },
+        "inertScope": {
+          "enum": [
+            "branch",
+            "tree"
+          ],
+          "default": "tree"
+        },
+        "inertNoteLimit": {
+          "type": "integer",
+          "default": 10
+        }
+      }
+    },
+    "testCases": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "suiteHeads": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "testHeads": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "watchHeads": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        }
+      }
+    },
+    "mutants": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "builtIn": {
+          "type": "boolean",
+          "default": true
+        },
+        "classes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "vocabulary": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "ordering": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "locking": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "boundary": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "permission": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "idempotence": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "influence": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "hops": {
+          "type": "integer",
+          "default": 2
+        },
+        "subjects": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "ignore": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "maxPerClass": {
+          "type": "integer",
+          "default": 2
+        },
+        "maxPerStatement": {
+          "type": "integer",
+          "default": 6
+        },
+        "budgetSeconds": {
+          "type": "integer",
+          "default": 120
+        },
+        "failOnSurvivor": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "citations": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "scope": {
+          "enum": [
+            "derived",
+            "qualified"
+          ],
+          "default": "derived"
+        },
+        "ownership": {
+          "type": "string",
+          "default": "qualified"
+        },
+        "orphans": {
+          "type": "string",
+          "default": "fail"
+        },
+        "presence": {
+          "type": "string",
+          "default": "report"
+        },
+        "limit": {
+          "type": "integer",
+          "default": 20
+        }
+      }
+    },
+    "audit": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "agent": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "runs": {
+          "type": "integer",
+          "default": 2
+        },
+        "prose": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "proseIgnore": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "areaFrom": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "stopWords": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "maxCorpus": {
+          "type": "integer",
+          "default": 24
+        },
+        "marker": {
+          "type": "string",
+          "default": "specgate-audit"
+        },
+        "context": {
+          "type": "string",
+          "default": "audit-present"
+        },
+        "forge": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "base": {
+          "type": "string",
+          "default": "origin/main"
+        },
+        "timeoutSeconds": {
+          "type": "integer",
+          "default": 600
+        },
+        "promptExtra": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        }
+      }
+    },
+    "ready": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "steps": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "description": "The lanes this repository requires. null — every ported gate. An entry is either a `gate` or a `run` command, never both."
+        },
+        "ledger": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "description": "A file that gains one JSON line per run. null — none, because a gate that writes into a repository unasked is a gate they turn off."
+        },
+        "fingerprint": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "disqualify": {
+              "type": "boolean",
+              "default": true
+            },
+            "unaccountedRatio": {
+              "type": "integer",
+              "default": 0.25
+            },
+            "unaccountedMs": {
+              "type": "integer",
+              "default": 60000
+            },
+            "loadPerCpu": {
+              "type": "integer",
+              "default": 2
+            },
+            "outlierFactor": {
+              "type": "integer",
+              "default": 10
+            },
+            "historyMinimum": {
+              "type": "integer",
+              "default": 5
+            }
+          }
+        },
+        "rerun": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "maxUnits": {
+              "type": "integer",
+              "default": 3
+            },
+            "maxMs": {
+              "type": "integer",
+              "default": 120000
+            }
+          }
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "default": 600000
+        }
+      }
+    },
+    "gateChange": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Globs (`*` stops at a slash, `**` does not), never git pathspecs — the gate adds `:(glob)` itself. [] means CANNOT RUN: a watch list of nothing would pass every branch."
+        },
+        "except": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "label": {
+          "type": "string",
+          "default": "gate-change"
+        },
+        "labelsEnv": {
+          "type": "string",
+          "default": "SPECGATE_LABELS"
+        },
+        "trailer": {
+          "type": "string",
+          "default": "Gate-change"
+        }
+      }
+    },
+    "wave": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "dir": {
+          "type": "string",
+          "default": "docs/waves"
+        },
+        "digger": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "diggerCheck": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "usdPerMonth": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "secretEnv": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "hard": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "nonProduct": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "generated": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "twinSuffix": {
+          "type": "string",
+          "default": ".twin.test.js"
+        },
+        "authorPrefix": {
+          "type": "string",
+          "default": "wave-digger-{k}"
+        },
+        "minForks": {
+          "type": "integer",
+          "default": 2
+        },
+        "briefExtra": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        }
+      }
+    },
+    "releases": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "changelog": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "manifest": {
+          "type": "string",
+          "default": "package.json"
+        },
+        "tagPrefix": {
+          "type": "string",
+          "default": "v"
+        },
+        "ruleLedger": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "framework": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "predictions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        }
+      }
+    },
+    "rules": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "harden": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        }
+      }
+    },
+    "gates": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Accepted and unused by the gates themselves; `ready.steps` is what declares the lanes."
+    }
+  }
+}

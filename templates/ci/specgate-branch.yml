@@ -1,0 +1,64 @@
+# Copy to .github/workflows/specgate-branch.yml.
+#
+# A SECOND file, and it has to be: this one subscribes to `labeled` and
+# `unlabeled` so that applying a label re-evaluates the verdict, and a
+# workflow's triggers cannot differ per job. Putting these gates
+# in the file above would re-run every gate in it on every label click — and
+# the usual fix, a job-level `if`, reports `skipped`, which GitHub counts as
+# satisfying a required check. A label click would then overwrite a red
+# verdict.
+#
+# Reports `specgate-branch / gates`, a different name from the other file's
+# check. Required checks match by name and only the latest run per name counts,
+# so two workflows that report the same name overwrite each other.
+#
+# BEFORE `gate-change` DOES ANYTHING, name your gates in specgate.config.mjs:
+#
+#   gateChange: {
+#     paths: ['.github/workflows/*.yml', 'specgate.config.mjs'],
+#   }
+#
+# For a repository that consumes the gates rather than containing them, that
+# list is short and it is the honest one: the gate code is not yours to edit,
+# so what is left is the workflow that calls it and the config that tells it
+# what to check — and the config is the one that can turn a check off.
+#
+# An empty `paths` is CANNOT RUN, not a pass. A watch list of nothing would be
+# a gate that passes every branch.
+#
+# `test-guard` needs no configuration to start: any file whose name carries a
+# test suffix is guarded, and a change to one has to be declared in a commit
+# trailer (spec/verdicts.md). What it WILL tell you on the first run is every
+# committed `.only`, `.skip` and `.todo` in the tree. If that list is long,
+# `testGuard: { inertScope: 'branch' }` judges only the files your branch
+# touched and reports the rest as a note.
+
+name: specgate-branch
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+concurrency:
+  group: specgate-branch-${{ github.head_ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  specgate-branch:
+    uses: <owner>/specgate/.github/workflows/gates.yml@<tag>
+    with:
+      specgate-repository: <owner>/specgate
+      specgate-ref: <tag>
+      gates: 'gate-change test-guard'
+      # `red-check` belongs here too, and it is left out on purpose until you
+      # have set `redCheck.run` — the command that runs ONE test file, with
+      # `{file}` where the path goes. Without it the gate is CANNOT RUN, which
+      # is exit 2, which is a red check on day one for a reason that has
+      # nothing to do with anybody's branch. Add it to the line above when your
+      # config has that command and your corpus is clean enough that a failure
+      # means something (docs/adoption.md, step 4).
+      # Required: the gate reads the commits between the merge base and HEAD.
+      fetch-depth: 0

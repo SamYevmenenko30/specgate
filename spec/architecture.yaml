@@ -1,0 +1,37 @@
+# The module model this repository is checked against — `specgate arch-check`.
+#
+# Three packages, and the edges between them are the whole architecture:
+#
+#   core    the grammar, the contracts, the readers, the model. Depends on
+#           NOTHING, which is what lets a gate be imported without a gate.
+#   gates   the executable gates and their probes. Reaches into core through
+#           exactly one file (`_core.mjs`) — that single hop is not checked
+#           here, because it is about WHICH file rather than which package;
+#           `gateChange.paths` and a probe hold it instead.
+#   cli     `specgate <command>`. Knows both, because dispatching is its job.
+#
+# This file is the coarse map. There are no passports: three packages do not
+# need one each, and a passport per package would be a file that says what its
+# `index.mjs` already says. The gate runs with the map alone, which is one of
+# the two adoptions SG-A9 ships.
+version: 1
+
+modules:
+  - name: core
+    purpose: >
+      The spec grammar, the config contract, argv, exit codes, the runner seam
+      (readers and adapters), the forge, and the architecture model. Zero
+      dependencies, and nothing above it.
+    dependsOn: []
+
+  - name: gates
+    purpose: >
+      One file per gate, plus the probe set that proves each one can fail.
+      Imports core through `_core.mjs` and nothing else.
+    dependsOn: [core]
+
+  - name: cli
+    purpose: >
+      `specgate <command>`: one dispatch table, the usage block, and the
+      commands that are not gates. It is the only package that may know both.
+    dependsOn: [core, gates]

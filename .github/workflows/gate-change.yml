@@ -1,0 +1,51 @@
+name: branch-gates
+
+# The BRANCH gates, in a workflow of their own, and the reason is the trigger
+# list: this one subscribes to `labeled` and `unlabeled`, because applying the
+# `gate-change` label must re-evaluate the verdict — and so must a
+# `spec-change` label, in a repository that enables test-guard's blanket one.
+#
+# Its siblings must NOT subscribe to label events, and that is why they are not
+# in this file. A label event re-runs every job in the workflow it reaches. For
+# a cheap gate that is harmless; for a gate that costs minutes it is a bill,
+# and the usual fix — a job-level `if` skipping it on label events — is worse
+# than the bill: a skipped job reports conclusion `skipped`, GitHub counts that
+# as satisfying a required check, and it keeps the LATEST run per check name.
+# One label click then overwrites a red verdict with a green-enough one and the
+# merge button lights up. Sharing a workflow is what made that happen in the
+# repository this was learned in.
+#
+# So the split is by TRIGGER, not by taste: a workflow that watches labels
+# holds only gates cheap enough to re-run for free, and no job in it carries an
+# `if`. All three gates here qualify: 349 ms, 2.8 s and 1.7 s on the largest
+# corpus measured (docs/ci.md). Reports as `branch / gates` — the check name
+# comes from the job, not from this file's `name:`, so renaming the file would
+# not change what a ruleset must require.
+#
+# `merge-check` joined them on 2026-12-01 (SG-E5), and it was the same defect
+# as `arch-check`'s: a lane `ready` declares, in no workflow, running on a
+# laptop and nowhere else. It belongs here rather than with the tree gates
+# because it reads the MERGE RESULT — the base ref is the input it cannot do
+# without, and `fetch-depth: 0` below is why this file can give it one.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+concurrency:
+  # Keyed on the head ref, not the SHA: a label event and a push both change
+  # this verdict, so the newest run of either wins.
+  group: gate-change-${{ github.head_ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  branch:
+    uses: ./.github/workflows/gates.yml
+    with:
+      gates: 'gate-change test-guard merge-check'
+      # It reads the commits between the merge base and HEAD. With fetch-depth
+      # 1 there is no merge base and the gate says CANNOT RUN.
+      fetch-depth: 0

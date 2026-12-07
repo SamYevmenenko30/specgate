@@ -1,0 +1,12 @@
+node_modules/
+.specgate-scratch/
+*.log
+# …except the captured reader fixtures. MEASURED 2026-12-02 in a fresh clone:
+# `tsc.log` is a reader fixture CAPTURED FROM THE REAL TOOL (SG-B2's whole
+# point), `*.log` above swallowed it, and the committed tree therefore failed
+# its own probe set — five `readers` probes ENOENT and `ready` said NOT READY
+# for anybody who cloned this repository. It passed here only because the file
+# existed untracked in one working tree.
+!packages/gates/probes/fixtures/*.log
+.DS_Store
+.specgate/

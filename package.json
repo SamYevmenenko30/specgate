@@ -1,0 +1,50 @@
+{
+  "name": "specgate",
+  "version": "0.4.0",
+  "license": "SEE LICENSE IN LICENSE",
+  "private": true,
+  "type": "module",
+  "description": "A spec-first pipeline for agent-written code: the phases, the gates that judge them, and the probes that prove the gates alive. Zero dependencies, any package manager, Node 18+.",
+  "keywords": ["spec-first", "gates", "ci", "code-review", "testing", "monorepo"],
+  "engines": {
+    "node": ">=18"
+  },
+  "bin": {
+    "specgate": "packages/cli/bin/specgate.mjs"
+  },
+  "exports": {
+    ".": "./packages/core/index.mjs",
+    "./gates/spec-gate": "./packages/gates/spec-gate.mjs",
+    "./gates/docs-links": "./packages/gates/docs-links.mjs",
+    "./gates/board": "./packages/gates/board.mjs",
+    "./gates/gate-change": "./packages/gates/gate-change.mjs"
+  },
+  "files": [
+    "packages",
+    "presets",
+    "templates",
+    "skills",
+    "README.md"
+  ],
+  "scripts": {
+    "verify": "node packages/cli/bin/specgate.mjs ready",
+    "quick": "node packages/cli/bin/specgate.mjs ready --quick",
+    "ready": "node packages/cli/bin/specgate.mjs ready",
+    "lights": "node packages/cli/bin/specgate.mjs lights",
+    "doctor": "node packages/cli/bin/specgate.mjs doctor",
+    "schema": "node packages/cli/bin/specgate.mjs schema",
+    "schema:check": "node packages/cli/bin/specgate.mjs schema --check",
+    "test": "node packages/gates/probes/run.mjs",
+    "gate-probes": "node packages/gates/probes/run.mjs",
+    "spec-gate": "node packages/cli/bin/specgate.mjs spec-gate",
+    "docs-links": "node packages/cli/bin/specgate.mjs docs-links",
+    "board": "node packages/cli/bin/specgate.mjs board",
+    "gate-change": "node packages/cli/bin/specgate.mjs gate-change",
+    "test-guard": "node packages/cli/bin/specgate.mjs test-guard",
+    "red-check": "node packages/cli/bin/specgate.mjs red-check",
+    "release-check": "node packages/cli/bin/specgate.mjs release-check",
+    "adoption": "node tools/adoption-report.mjs",
+    "case-scan": "node tools/case-scan.mjs",
+    "demo": "node packages/cli/bin/specgate.mjs spec-gate --config examples/demo/specgate.config.mjs"
+  }
+}

@@ -1,0 +1,148 @@
+name: ci
+
+# This repository eating its own cooking: the gates run against the framework
+# that holds them, through the same reusable workflow an adopting repository
+# consumes with one `uses:` line.
+#
+# `gates.yml` is referenced by a LOCAL path, which pins it to this commit — so
+# a branch that changes the reusable workflow is tested by its own version of
+# it. That is not an oversight: it is the hole the gate-change gate exists to
+# make loud, and the gate-change workflow runs on the same pull request.
+#
+# THE CHECK NAME this produces is `tree / gates` — the caller's job name, then
+# the called one. The branch gates run in the other workflow and report
+# `branch / gates`. Two workflows must never produce the same check name:
+# required checks are matched by name, and the ruleset keeps only the LATEST
+# run per name, so a second workflow reporting the same name overwrites the
+# first one's verdict.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  # THE PROBE PACKS, one job each (SG-A8). Three reasons it is a matrix rather
+  # than the single `gate-probes` step it used to be inside `tree`:
+  #
+  #  1. a red check NAMES ITS GATE. `gate-probes` failing told you the set was
+  #     red; `packs (test-guard)` tells you which gate stopped doing what its
+  #     row claims, which is the whole question the probe set answers.
+  #  2. the packs run in parallel, and the set is 78 s of mostly-idle process
+  #     spawning. The slowest pack decides the wall clock instead of the sum.
+  #  3. `fail-fast: false`, because fixing one pack per push is the slowest
+  #     loop there is — the same reason the reusable workflow runs every gate
+  #     it was given even after one fails.
+  #
+  # The pack names come from `specgate gate-probes --gate <name>`, which refuses
+  # a name nothing matches with exit 2 rather than running zero probes and
+  # exiting 0.
+  packs:
+    strategy:
+      fail-fast: false
+      matrix:
+        pack:
+          - spec-gate
+          - docs-links
+          - board
+          - gate-change
+          - test-guard
+          - red-check
+          - ready
+          - test-files
+          - test-cases
+          - package
+          - skills
+          - doctor
+          - readers
+          - adapters
+          - review-present
+          - arch-check
+          - merge-check
+          - mutants
+          - audit-present
+          - citations
+          # The slowest pack by a long way: it clones a scratch repository
+          # several times per probe and runs a test runner inside each clone,
+          # because the three negative controls are only a measurement if they
+          # are planted in a real tunnel and judged by the real sensor.
+          - wave
+          # Its money and its credentials (SG-E7). Cheap, and separate so that
+          # the pack above is not the only thing holding up the answer.
+          - wave-budget
+          - cost
+          - adoption
+          # Versioning and the rule ledger (SG-E3). Cheap — it reads three
+          # files and the gate sources — and the one pack whose subject is a
+          # PROMISE rather than a tree.
+          - release-check
+          # The reviewer's model, run as a check (SG-D10). Four of its probes
+          # drive the gate against a real git repository with a real
+          # `node --test`, because its two claims are about RUNS.
+          - predictions
+          - fingerprint
+          - coverage
+    uses: ./.github/workflows/gates.yml
+    with:
+      gates: 'gate-probes'
+      extra-args: '--gate ${{ matrix.pack }}'
+      fetch-depth: 0
+
+  # The TREE gates: they read the working tree, cost seconds, and say the same
+  # thing locally as they do here (`npm run quick`). Everything on every push.
+  #
+  # `gate-probes` is NOT here any more — it is the `packs` matrix above, which
+  # reports per gate. Running it in both would double 78 s of CI for one
+  # verdict.
+  # NO `needs: packs`, and this is the card's third bullet meeting rule 2 of
+  # the reusable workflow. "Probes before the gates they check" would be
+  # `needs:`, and a job whose `needs` failed reports conclusion **skipped** —
+  # which GitHub counts as satisfying a required check. One failed pack would
+  # then turn `tree / gates` green-enough and unblock the merge, which is
+  # strictly worse than running the two in parallel: both report, both must be
+  # green, and neither can be skipped into a pass.
+  #
+  # The ordering lives where it can be enforced without that hole: `ready`
+  # moves `gate-probes` to the front of its lane list whatever order the config
+  # gives (SG-A7).
+  # `arch-check` joined this list on 2026-12-01 (SG-E5): it is a declared lane
+  # of `ready` and it was in no workflow, so it ran on a laptop and nowhere
+  # else. 152 ms here, 1.4 s on the largest corpus measured — it belongs with
+  # the tree gates by cost as well as by what it reads.
+  # `release-check` joined it the same day (SG-E3), found by the same probe the
+  # moment it became a `ready` lane — which is that probe working rather than a
+  # coincidence.
+  tree:
+    uses: ./.github/workflows/gates.yml
+    with:
+      # No `board`: the cards it reads are not in this repository, so the lane
+      # is declared nowhere rather than reporting CANNOT RUN on every push.
+      gates: 'spec-gate docs-links arch-check release-check'
+      # 0 rather than 1: spec-gate grows `--touched`. A shallow checkout would
+      # make it say CANNOT RUN, correctly, for a reason that is about the
+      # checkout.
+      fetch-depth: 0
+
+  # THE DEMO CORPUS, which `ready` runs as a `run` step rather than a gate
+  # because it is the same gate pointed at a fixture — and which, until
+  # 2026-12-01, no workflow ran at all. A job of its own rather than another
+  # `gates:` entry in `tree`, because `extra-args` goes to EVERY gate in a job:
+  # pointing the whole tree lane at `examples/demo` would have judged the
+  # fixture and called it this repository.
+  #
+  # Reports `demo / gates`. `fetch-depth: 1` — a corpus check has no history to
+  # read, and this is the one job here that can honestly be shallow.
+  demo:
+    uses: ./.github/workflows/gates.yml
+    with:
+      gates: 'spec-gate'
+      extra-args: '--config examples/demo/specgate.config.mjs --root examples/demo'
+      fetch-depth: 1

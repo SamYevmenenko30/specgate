@@ -1,0 +1,245 @@
+# Changelog
+
+Entries may name files that stay in the private repository this one is
+exported from — the backlog cards (`SG-*`), the inventory and the measurements.
+
+What changed, and what it will cost you to take it. The format is fixed because
+a gate reads it: `## <version> — <YYYY-MM-DD>` for a release, `## <version> —
+unreleased` for the one being prepared, `## <version> — never released` for a
+version number that existed and shipped to nobody. `specgate release-check`
+refuses a heading it cannot read, an entry out of order, a dated entry with no
+tag, and a tag with no entry.
+
+The policy those versions obey — what a major, a minor and a patch may do to a
+build that was green — is [docs/releasing.md](docs/releasing.md). The short
+form: **a minor release may not turn a passing repository red.** A new or
+tightened check arrives as a note, and the release that makes it fail says so
+in its entry here.
+
+## 0.4.0 — unreleased
+
+### Added
+
+- **`RD03`: a failed lane is asked whether its failure REPRODUCES when the
+  failing unit runs alone.** The run fingerprint (0.4.0's `RD01`) reads the
+  MACHINE — time nothing accounts for, load per CPU — and reaches four of the
+  nine recorded causes of flaky runs. The rest are properties of the suite,
+  where the machine was fine, and for those the verdict was a flat exit 1: a
+  refusal citing a defect nobody introduced. A lane now declares how one of its
+  units runs alone (`rerun: true` for `gate-probes`, whose units are its own
+  probe ids; `rerun: { units: <regexp over its output>, run: <command with
+  {unit}> }` for a command lane), and a shared budget caps the cost
+  (`ready.rerun.maxUnits`, `maxMs`) because it lands on the run where something
+  is already failing. A unit that fails alone is a defect; one that passes alone
+  failed in company, which is neither a pass nor a defect. When EVERY failing
+  unit was asked and every one passed by itself, `ready` withholds the verdict:
+  `CANNOT VERIFY`, exit 2, naming the units. Three outcomes keep the refusal —
+  one unit that failed alone, a unit never asked, a lane that declared nothing —
+  and that asymmetry is what the 14 probes are mostly for
+  (SG-E9, weak spot W11).
+
+  **It cannot turn a green run red, and it arrives as a note anyway.** The rule
+  is unreachable without `ready.steps[].rerun`, a key that did not exist before
+  this release, and it only ever turns exit 1 into exit 2 — but `RL10` refused
+  hardening it at 0.4.0 and the refusal was obeyed rather than patched. It
+  hardens in 0.5.0; `rules: { harden: ['RD03'] }` withholds the verdict today,
+  which is what this repository does to itself.
+
+- **`predictions`, a new gate: the reviewer's model, run as a check.** On the
+  paths where being wrong is expensive, the review names a statement, a case it
+  adds, and what it expects — and the case is run at the head **and at the
+  merge base**, because one that already passed at the base is a restatement
+  rather than a prediction. A prediction that does not hold is not a failure;
+  an **undisposed** one is, which is `audit-present`'s arithmetic applied to a
+  reviewer's model. `predictions.paths` is empty by default, so no branch is
+  required to carry one until somebody names the paths
+  (SG-D10, weak spot W13).
+- **a sixth defect kind for `mutants`: `influence`** — *does the output depend
+  on this input at all?* The five kinds all mutate a mechanism, so a parameter
+  nothing reads and a statement of equalities that a constant satisfies were
+  outside the catalogue. Two classes under it: a **named** configured value
+  perturbed, and an operand dropped from a `*`/`/` expression. It selects 2.4%
+  of 3 760 statements — the tightest of the six — and makes 51 of them (1.4%)
+  measurable at all (SG-D9, numbers in
+  the private measurements).
+  `mutants` still reports rather than fails by default, so nothing about this
+  can turn a build red.
+- **`RD02`** — `ready` says when the probe set did not run in this run. Until
+  now the umbrella's rule read as *a lane with no probes behind it is cannot
+  verify* and checked a COUNT of probes in the tree, never whether any of them
+  ran: take `{ gate: 'gate-probes' }` out of `ready.steps` and the block printed
+  READY with every lane carrying an honest count behind a gate nobody measured
+  (SG-D8).
+
+  **It is a NOTE until 0.5.0.** A repository whose config has no probe lane gets
+  READY today, and hardening this would turn that green run red on upgrade —
+  which is what the note period is for. `rules: { harden: ['RD02'] }` makes it
+  disqualify every gate lane now, which is how you find out what the upgrade
+  costs. `--quick` is unaffected: it skips the probe set deliberately and says
+  so in its own footer.
+
+### Fixed
+
+- **A withheld run printed one line and threw away its own block.** `ready`
+  returned early on any `EXIT.CANNOT_RUN`, which is right when nothing RAN — a
+  config it cannot read — and wrong for a run that completed and was then
+  withheld: the reader got the reason and no lane table, no fingerprint, no
+  durations. **True of `RD01` since 0.3.0** and never seen, because the
+  fingerprint's probes read the `--json`, where every field was correct. Found
+  by SG-E9's probes, which asked what the block says; the disqualification's own
+  probe now asserts it too.
+- **`lights` invited the wrong arithmetic.** Its summary read `N lane(s)
+  declared, M probe(s) behind them`, which a reader takes as "M behind those
+  N" — so they sum the per-lane column and get a third number with no name
+  (10, 743 and 210 when this was found — the set is one bigger for this
+  entry's own probe), while `doctor` prints `10 of 16
+  gate(s)` in the same breath about a DIFFERENT list of ten. Each number now
+  says what it counts, the column's own sum is printed rather than left to the
+  reader, and the line says where the rest of the set went: the counts are
+  disjoint, and most of the set probes gates a given declaration does not run.
+  Found by a review of the walkthrough, not by a gate.
+- **docs/weak-spots.md read as if all thirteen were blind spots.** Two are not:
+  W7 (the prose audit is a sampler) and W11 (the green bar is flaky) are about
+  whether the gates' answers can be believed, which discounts every other entry
+  on the page — a red verdict can be noise and a green one luck. Both are now
+  marked as that class at the top and in place. W11's residue was also wrong in
+  the direction that flatters it and the direction that does not: a run the
+  fingerprint disqualifies has exited **2** since SG-D7, ahead of the failure
+  branch, and two causes are refused before the run by SG-B4 — but the
+  remaining causes are properties of the suite, not of the machine, so "they
+  still need the fingerprint" was false. What they need is a re-run, priced in
+  SG-E9 and not built.
+
+- **The README's headline cost was two steps behind its own page.** It said
+  `14.85 runner-minutes, over 26 jobs` and `2.3 s of that is the gates` while
+  docs/ci.md said 16.92 over 28 and 2.8 s — the series had moved twice (SG-E3
+  added a pack, then SG-D10) and nothing compared the two pages. Re-measured
+  the way the README documents, with `gate-probes --json` into `cost --probes`:
+  **16.66 runner-minutes over 28 jobs, ~$0.13**, from 72 recorded runs. Lower
+  than that morning's 16.92 because the probe lane's last run was 429 s against
+  452 s, which is its own spread and not a cheaper pipeline. Both pages, and
+  W12's series, now say so.
+- **Pinned as a chain rather than as a number**, because the estimate moves
+  with every recorded run and a probe cannot know what a pull request costs:
+  the README is held against docs/ci.md, ci.md's two copies of the figure are
+  held against each other, and the JOB count is held against the tree, since a
+  pack is one CI job. Six planted defects, six distinct refusals — including
+  the one that matters most, both pages agreeing on a number the tree
+  contradicts.
+
+- **`docs/ci.md` said "Thirty groups, twenty-seven CI jobs" while two other
+  places in the same file said twenty-eight.** `predictions` moved both numbers
+  the day the sentence was written about, and nothing read it. Corrected, and
+  pinned: `coverage` now checks the pair against `allGroups()` and ci.md's two
+  copies of the probe TOTAL against the probes inside it — the sibling of the
+  probe that pins the README's per-gate counts. Deliberately not pinned: the
+  dated re-measurement's own `715 probes, 366.0 s`, and the changelog and
+  weak-spot sentences that record a transition. Those are records of a run, and
+  a record that moves is a record destroyed.
+
+- `tools/adoption-report.mjs` and `tools/adoption-dashboard.mjs` counted notes
+  by the level word `warn`, which 0.3.0 normalised to `note` — the report's
+  `note` column printed 0 over the largest corpus's 69 notes, and its by-code
+  line filed every note as a failure.
+- **the adoption dashboard would have emptied its own best row on the first
+  scheduled run.** Appending stopped a runner DELETING the rows it cannot see;
+  it did not stop one OVERWRITING a row with a less informative line. The run
+  ledger is local and usually gitignored, so a runner filed a row with no
+  ledger, that line was newer, and the newest line won whole. `carryLedger`
+  keeps the numbers with the date and host that read them, and the tool now
+  reads the ledger's path from the repository's own config instead of guessing
+  `.specgate/ready.jsonl` — which is what let it say "the umbrella has never
+  run here" about a repository whose ledger it simply could not see
+  (SG-E8).
+- a captured reader fixture (`fixtures/tsc.log`) was never committed: `*.log` in
+  `.gitignore` swallowed it, so **the committed tree failed its own probe set**
+  and a fresh clone said NOT READY. `every-fixture-this-pack-reads-is-tracked-
+  by-git` is the probe that keeps it.
+- **nine of the sixteen probe counts in the README's command table were wrong.**
+  Five were off by one and in BOTH directions, which is what a table maintained
+  by hand looks like after a year; four were this version's own cards (`ready`
+  said 12 against 17, `mutants` 27 against 31, `predictions` 10 against 12). The
+  table is the only place a reader learns how much evidence stands behind a
+  gate, and nothing checked a number in it until
+  `the-probe-counts-in-the-readme-are-the-real-ones`, whose authority is
+  `probeCounts()` — the same count CI runs as one job and the ledger reads. It
+  caught itself on its first run: adding it made the set 741 while the headline
+  still said 740.
+
+## 0.3.0 — 2026-12-01
+
+The first version anybody could install, and therefore the first one whose
+contents are a promise. It is large because the two numbers before it were
+never released: 0.1.0 and 0.2.0 were a manifest field in a repository with no
+remote, and **the field said `0.2.0` for 34 of the 39 commits** while the gates
+went from four to eighteen and the refusal vocabulary from 39 codes to 139.
+
+### Added
+
+- **Fifteen more commands**, to nineteen. The gates: `test-guard`,
+  `red-check`, `arch-check`, `merge-check`, `citations`, `mutants`,
+  `review-present`, `audit-present`, `release-check`, the `ready` umbrella and
+  `doctor`. And four that judge nothing and never exit 1 — `audit`,
+  `review-post`, `cost` and the `wave` harness. `specgate gates` lists which is
+  which, with what each one needs.
+- **`specgate ready`** — one ordered list of lanes, each lane's verdict from its
+  own exit status and `--json`, a ledger per run, and a **run fingerprint** that
+  turns a verdict formed on a machine nobody should trust into `CANNOT VERIFY`
+  rather than a pass.
+- **The probe set**: 715 probes in 27 packs, one pack per gate, each pack
+  planting the defect its gate claims to refuse. `specgate gate-probes --gate
+  <name>` runs one.
+- **The adapter seam** — five report readers, runner adapters that declare what
+  they can isolate and whether anybody has ever executed them, a VCS adapter
+  with a merge-base worktree, and a test-database guard that reads host, port
+  and name.
+- **`rules.harden`** and the rule ledger: see *Deprecations*.
+- **`release-check`**, this file's own gate.
+
+### Changed
+
+- **A gate's exit status comes from its findings' levels, never from their
+  count.** Nine gates counted findings, which made a non-failing finding
+  impossible to express; `verdict()` now reads levels in all of them. A gate's
+  own `--json` is unchanged, and so is every exit code it produced before.
+- `warn` is gone as a level word; a finding that does not fail is a **note**.
+  It affects two codes, `CT03` and `CT04`, which printed `✗` while exiting 0.
+- `specgate verify` is `specgate ready`; `npm run verify` here calls it.
+
+### Deprecations
+
+Nothing fails in 0.3.0 that passed in 0.2.0 — which is only a claim about a
+version nobody had, and is made properly from here on.
+
+- **`CT04` becomes a failure in 0.4.0.** A citation that names no ticket
+  resolves to nothing: measured on the largest corpus, **98% of statement ids
+  are defined by more than one spec**, so a bare `S4` cites 143 statements at
+  once and the gate cannot answer what the test covers. It is a note until
+  0.4.0. `specgate citations --qualify --write` does the ones it can prove
+  (5 773 of 12 233 there); `rules: { harden: ['CT04'] }` makes it fail today, so
+  you can price the upgrade before you take it.
+- **`AC04`** — a declared dependency no import uses — is a note and is **not
+  scheduled to harden**: the usual cause is work in progress, and nothing here
+  has measured what hardening it would cost a real model. `declaredUnused:
+  'fail'` has always made it bite and still does.
+
+### Not in this release
+
+- No workflow in this repository has ever executed: there is no remote (SG-E6).
+  The CI files, this gate's job and the weekly adoption job are rehearsed prose
+  until one exists.
+- `npm publish` refuses: the manifest is `private` and `UNLICENSED`. Who
+  publishes, and where, is the other half of SG-E6.
+
+## 0.2.0 — never released
+
+No tag, no publish, no remote — nobody could install it. The number was bumped
+on 2026-11-25 for the packaging change (one JavaScript package, `npx specgate`,
+no install and no lockfile) and then stood still while most of the framework was
+written under it. Everything it contained ships in 0.3.0.
+
+## 0.1.0 — never released
+
+The first shape, on 2026-11-24: `spec-gate` ported and reconciled against four
+real corpora, `docs-links`, `board`, `gate-change`, one reusable CI workflow,
+and the method written down. Never tagged, never published.

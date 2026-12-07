@@ -1,0 +1,119 @@
+# Copy to .github/workflows/specgate-review.yml.
+#
+# A THIRD file, and the reasons are different from the other two's.
+#
+# `review-present` writes a COMMIT STATUS rather than failing a job, because
+# that is the only way posting a review can turn the check green **without a
+# new push**: a comment is not a push, and a check run cannot be re-evaluated
+# by one. So this workflow also subscribes to `issue_comment`, which the other
+# files must not do — a workflow's triggers cannot differ per job, and every
+# gate in a file would otherwise re-run on every comment in every thread.
+#
+# ───────────────────────────────────────────────────────────────────────────
+# INVARIANT — THE GATE RUNS FROM THE BASE, NEVER FROM THE PULL REQUEST'S HEAD
+# ───────────────────────────────────────────────────────────────────────────
+#
+# MEASURED in the repository this gate is ported from (its own review, finding
+# 1). A default checkout on a `pull_request` event is the **merge ref** —
+# code the pull request's author controls. This job holds `statuses: write`.
+# Put those two facts together and a one-line edit to the gate, inside the
+# branch, writes a green `review-present` status for the author's own head.
+#
+# The checkout below pins `base.sha` on `pull_request` events. `issue_comment`
+# events run the default branch by GitHub's own rules, so they need no pin.
+#
+# If you change that checkout, keep the gate's code out of the gated branch's
+# reach. `gate-change` does NOT cover this: it refuses an undeclared edit to a
+# gate, and a declared one is still the author's code running with a writable
+# token. The two checks answer different questions and you want both.
+#
+# ───────────────────────────────────────────────────────────────────────────
+# THE JOB MUST NOT BE NAMED AFTER THE STATUS CONTEXT
+# ───────────────────────────────────────────────────────────────────────────
+#
+# Required checks are matched by **bare name across both namespaces** — check
+# runs and commit statuses. A job named `review-present` therefore puts a
+# second, always-green `review-present` on the same commit, because the job
+# succeeds whenever it manages to SET the status, including when it sets it to
+# `failure`. The ruleset would then have a green twin of the very check it is
+# supposed to block on.
+#
+# That is also why the job-level `if` below is harmless here and would not be
+# on a required check run: a skipped job still reports, and GitHub counts
+# `skipped` as satisfied.
+#
+# ───────────────────────────────────────────────────────────────────────────
+# WHAT TO REQUIRE, AND WHAT TO EXPECT ON THE FIRST RUN
+# ───────────────────────────────────────────────────────────────────────────
+#
+# Require the **`review-present` status context** in branch protection — not a
+# check run, and not this job's name.
+#
+# Configure the forge first, or the gate is CANNOT RUN and writes nothing:
+#
+#   reviewPresent: {
+#     forge: 'github',
+#     coverage: 'files',        // per-file content hashes; 'head' is the
+#                               // weaker SHA rule (weak spot W9)
+#     coverageExempt: ['pnpm-lock.yaml'],
+#   }
+#
+# On the pull request that INTRODUCES this workflow, the base branch has no
+# gate on it yet. The step below exits without writing a status in that case:
+# the context simply never reports until the gate exists on the base, and the
+# invariant above is never traded away for a head fallback.
+
+name: specgate-review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  issue_comment:
+    types: [created, edited, deleted]
+
+permissions:
+  contents: read
+  statuses: write
+  pull-requests: read
+
+# One pull request's runs — pushes and comments — share a group. Each
+# re-evaluates the head from scratch, so only the newest verdict matters.
+concurrency:
+  group: specgate-review-${{ github.event.pull_request.number || github.event.issue.number }}
+  cancel-in-progress: true
+
+jobs:
+  set-review-status: # NOT `review-present` — see the header
+    # Skip comment events that are not on a pull request.
+    if: >
+      github.event_name == 'pull_request' ||
+      (github.event_name == 'issue_comment' && github.event.issue.pull_request)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # THE INVARIANT: gate logic from the BASE on a pull_request event, an
+          # empty ref (the default branch) on issue_comment.
+          ref: ${{ github.event.pull_request.base.sha || '' }}
+          # The gate compares content hashes between the merge base and the
+          # head, so it needs history. A shallow clone makes it CANNOT VERIFY,
+          # which is honest and useless.
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: review-present
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SPECGATE_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number || github.event.issue.number }}
+        run: |
+          if [ ! -f specgate.config.mjs ]; then
+            echo "no specgate config on the base branch yet (bootstrap) — no status written"
+            exit 0
+          fi
+          # The head is on the other side of the merge base, and the gate reads
+          # it by SHA: fetch it without checking it out, so the invariant holds.
+          git fetch --no-tags origin "+refs/pull/$PR/head:refs/specgate/pr-head" || true
+          npx specgate review-present "$PR" --base "${{ github.event.pull_request.base.sha || 'HEAD' }}"
