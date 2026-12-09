@@ -20,6 +20,23 @@ in its entry here.
 
 ### Added
 
+- **`MU05`: a mutation run that planted nothing says so, instead of printing a
+  tick.** Five states reach the end of `mutants` without a mutant — a statement
+  whose words match no defect class, one no test cites, one whose class the
+  catalogue does not cover, one whose test reaches no implementation file, and
+  one whose baseline is not green. Each printed a `?` line of its own, and the
+  summary line underneath them still read
+  `✓ N statement(s), 0 mutant(s): 0 caught, 0 survived`. The cheapest way to
+  see it is an ordinary UI statement — *the page shows a heading* — so a
+  repository adopting this gate on specs of that shape read a tick from the
+  relevance gate for every run it ever made. The run now carries the claim (`!`
+  and `NOTHING WAS MEASURED`), the reasons with a count each, and — on any run
+  that measured something — how many statements reached no mutant at all.
+
+  **A note until 0.5.0**, because `RL10` refused it at 0.4.0: `mutants` has
+  shipped since 0.3.0, and a check added to a gate somebody already runs fails
+  their build on the upgrade. What changes today is what the output says;
+  `rules: { harden: ['MU05'] }` makes it CANNOT RUN now.
 - **`RD03`: a failed lane is asked whether its failure REPRODUCES when the
   failing unit runs alone.** The run fingerprint (0.4.0's `RD01`) reads the
   MACHINE — time nothing accounts for, load per CPU — and reaches four of the

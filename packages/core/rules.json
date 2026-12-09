@@ -407,6 +407,13 @@
       "hardens": "0.3.0"
     },
     {
+      "code": "MU05",
+      "gate": "mutants",
+      "since": "0.4.0",
+      "hardens": "0.5.0",
+      "why": "not one mutant was planted, so the relevance of the citing tests was not measured and `\u2713 0 mutant(s)` said it had been. A note until 0.5.0 because `RL10` refused it at 0.4.0: `mutants` has shipped since 0.3.0, and a check added to a gate somebody already runs would fail their build on the upgrade. What changes at 0.4.0 is the output \u2014 the mark, the claim and the reasons; `rules: { harden: ['MU05'] }` makes it CANNOT RUN today"
+    },
+    {
       "code": "MU10",
       "gate": "mutants",
       "since": "0.3.0",

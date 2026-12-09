@@ -65,7 +65,7 @@ import {
   invocation, invocationFault, classifyRun, baseWorktree, WorktreeError, touchedPaths, testTree,
   CATALOGUE, KINDS, kindsOf, classesFor, compileClasses, mutantsFor, applyMutant, verdictOf,
   summarise, MutantError,
-  ruled, hardenFrom, markOf,
+  ruled, hardenFrom, markOf, levelOf,
 } from './_core.mjs';
 
 const NAME = 'mutants';
@@ -261,6 +261,11 @@ export async function mutants({
         ...item,
         state: 'measured',
         mutants: measured,
+        // HOW MANY WERE PLANTED, which is not how many were measured: the
+        // budget and the per-statement cap both leave planted mutants
+        // unmeasured, and `MU05` asks whether anything was planted AT ALL. A
+        // state that never reached planting carries no count.
+        planted: planted.length,
         skipped: (capped.length - measured.length) + (planted.length - capped.length),
         ranOutOfBudget: ranOut,
         why: null,
@@ -296,6 +301,69 @@ export async function mutants({
   // verdict of its own, so `verdict()` would read them as nothing to fail for.
   const graded = ruled(findings, hardenFrom(config));
   const failed = config.mutants.failOnSurvivor && graded.some((f) => f.level === 'survivor');
+  // NOT ONE MUTANT PLANTED IS NOT A PASS (MU05).
+  //
+  // Five states reach this point without a mutant — `unclassified`, `uncited`,
+  // `no-class`, `no-subject`, `baseline` — and each one prints a `?` line of
+  // its own. MEASURED on 2026-12-09: when EVERY statement landed in one of
+  // them the gate still signed off with
+  // `✓ 1 statement(s), 0 mutant(s): 0 caught, 0 survived`, and the cheapest
+  // way to see it is an ordinary UI statement ("the page shows a heading"),
+  // which matches no defect class in the catalogue. A repository adopting this
+  // gate on such specs would read a tick from the relevance gate forever.
+  //
+  // It is CANNOT RUN and not a failure, because nothing here is the author's
+  // fault and the gate's card forbids it to fail for a survivor, let alone for
+  // the absence of one. The precedent is two steps up the same funnel: an
+  // empty catalogue (`MU00`) and a repository with no test files (`MU03`) both
+  // exit 2 for exactly this reason — nothing to ask is not an answer.
+  //
+  // PLANTED, not measured — and the first version of this check read
+  // `totals.total === 0`, which is the measured count. The probe set caught it
+  // in one run: a statement whose two mutants were planted and left unmeasured
+  // by the budget would have been reported as "not one mutant was planted",
+  // which is false and hides the one note that explains the run.
+  //
+  // A NOTE UNTIL 0.5.0, and that was `release-check`'s call rather than mine:
+  // `RL10` refused it at 0.4.0 the moment the rule was written — "a check being
+  // added to a gate somebody already runs fails their build the moment they
+  // take the upgrade". The refusal is obeyed, as RD03's was. What changes
+  // today is what the output SAYS, which is the half that misleads a reader;
+  // the exit code follows in 0.5.0, and `rules: { harden: ['MU05'] }` brings
+  // it forward for anybody who wants it now.
+  if (results.length > 0 && !results.some((r) => (r.planted ?? 0) > 0)) {
+    const by = new Map();
+    for (const r of results) {
+      const why = r.state === 'measured'
+        ? 'reached a subject and matched no region any class could mutate'
+        : (r.why ?? `state ${r.state}, with no reason recorded — a defect in this gate`);
+      by.set(why, (by.get(why) ?? 0) + 1);
+    }
+    const hard = levelOf('MU05', hardenFrom(config)) === 'fail';
+    return {
+      status: hard ? EXIT.CANNOT_RUN : (failed ? EXIT.FAIL : EXIT.OK),
+      findings: [...graded, {
+        code: 'MU05',
+        level: hard ? 'cannot-run' : 'note',
+        path: null,
+        line: null,
+        message: `${results.length} statement(s) were selected and not one mutant was planted, so `
+          + 'the relevance of their tests was not measured. A tick over zero mutants reads as '
+          + 'though it had been:\n'
+          + [...by.entries()].sort((a, b) => b[1] - a[1])
+            .map(([why, n]) => `           ${n} × ${why}`).join('\n')
+          + (hard ? '' : '\n           A NOTE until 0.5.0, when it becomes CANNOT RUN. '
+            + '`rules: { harden: [\'MU05\'] }` refuses this run today.'),
+      }],
+      notes,
+      results,
+      totals,
+      nothingPlanted: true,
+      statements: results.length,
+      wallMs: Date.now() - started,
+      failOnSurvivor: config.mutants.failOnSurvivor,
+    };
+  }
   return {
     status: failed ? EXIT.FAIL : EXIT.OK,
     findings: graded,
@@ -617,7 +685,12 @@ function cannotRun(code, message) {
 export function render(result, { json = false } = {}) {
   if (json) return JSON.stringify({ ...result, version: VERSION }, null, 2);
   const out = [];
-  if (result.status === EXIT.CANNOT_RUN) {
+  // A CANNOT RUN WITH ROWS STILL PRINTS THEM. `MU05` is the one cannot-run
+  // this gate reaches with a result per statement, and each of those rows
+  // carries the reason that statement was not measured — which is the only
+  // thing a reader can act on. The early return is for the cannot-runs that
+  // happen before any statement was looked at.
+  if (result.status === EXIT.CANNOT_RUN && (result.results ?? []).length === 0) {
     out.push(`[${NAME}] ? ${result.findings[0].code}  CANNOT RUN — ${result.findings[0].message}`);
     return withVersion(out);
   }
@@ -674,14 +747,38 @@ export function render(result, { json = false } = {}) {
     }
   }
   for (const f of result.findings) {
-    out.push(`[${NAME}]   ✗ ${f.path}:${f.line}  ${f.code}  ${f.message}`);
+    // A finding with no SITE is about the run, not about a line, and
+    // `✗ null:null` is what printing it like a survivor produced. The mark
+    // comes from `markOf` rather than from a word comparison, so a note never
+    // prints `✗` over an exit code of 0.
+    const mk = f.level === 'cannot-run' ? '?' : markOf(f.level);
+    out.push(f.path === null
+      ? `[${NAME}]   ${mk} ${f.code}  ${f.level === 'cannot-run' ? 'CANNOT RUN — ' : ''}${f.message}`
+      : `[${NAME}]   ${mk} ${f.path}:${f.line}  ${f.code}  ${f.message}`);
   }
   for (const n of result.notes) out.push(`[${NAME}]   note: ${n}`);
   const t = result.totals;
-  out.push(`[${NAME}] ${result.status === EXIT.OK ? (t.survived > 0 ? '!' : '✓') : '✗'} `
+  // The statements that reached no mutant, ON THE SUMMARY LINE. Their reasons
+  // are printed above, one `?` row each, but the last line is what a CI log
+  // and a reader scanning for a mark actually carry away — and `✓ 12
+  // statement(s), 4 mutant(s)` says nothing about the eight that were never
+  // asked anything.
+  const silent = (result.results ?? []).filter((r) => (r.planted ?? 0) === 0).length;
+  // AND NOT `✓` FOR A RUN THAT PLANTED NOTHING, whatever the exit code. While
+  // MU05 is a note the status is still 0, and the mark is the only thing on
+  // this line that a reader takes as the verdict.
+  const mark = result.status === EXIT.CANNOT_RUN
+    ? '?'
+    : result.status === EXIT.OK
+      ? (t.survived > 0 || result.nothingPlanted === true ? '!' : '✓')
+      : '✗';
+  out.push(`[${NAME}] ${mark} `
     + `${result.statements} statement(s), ${t.total} mutant(s): ${t.caught} caught, `
-    + `${t.survived} survived, ${t.notMeasured} not measured — ${(result.wallMs / 1000).toFixed(1)} s`
-    + `${t.survived > 0 && !result.failOnSurvivor ? '. REPORTED, NOT FAILED (mutants.failOnSurvivor)' : ''}`);
+    + `${t.survived} survived, ${t.notMeasured} not measured`
+    + `${silent > 0 ? `, and ${silent} statement(s) reached no mutant at all` : ''}`
+    + ` — ${(result.wallMs / 1000).toFixed(1)} s`
+    + `${t.survived > 0 && !result.failOnSurvivor ? '. REPORTED, NOT FAILED (mutants.failOnSurvivor)' : ''}`
+    + `${result.nothingPlanted === true ? '. NOTHING WAS MEASURED (MU05)' : ''}`);
   return withVersion(out);
 }
 

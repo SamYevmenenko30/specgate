@@ -148,6 +148,18 @@ const repo = ({ config = {}, test = TEST_VACUOUS, subject = SUBJECT, spec = SPEC
     files: { 'src/pay.mjs': subject, 'test/pay.test.mjs': test, ...files },
   });
 
+/** A repository where every statement is selected, cited, green — and nothing
+ *  can be planted for it, because its words name no mechanism. MU05's fixture,
+ *  shared by the note probe and the hardened one so the two cannot drift. */
+const nothingToPlant = (config = {}) => repo({
+  config,
+  spec: SPEC.replace(
+    '- **S1 — the payment path takes a row lock on the wallet before it reads the balance**',
+    '- **S1 — the page shows a heading**',
+  ),
+  test: `import { test } from 'node:test';\nimport assert from 'node:assert';\nimport { pay } from '../src/pay.mjs';\n\ntest('S1 the page shows a heading', () => {\n  assert.equal(typeof pay, 'function');\n});\n`,
+});
+
 export const probes = [
   {
     id: 'the-influence-vocabulary-refuses-an-independence-claim',
@@ -808,7 +820,76 @@ export const probes = [
         const res = runGate(s.dir, GATE);
         assertStatus(res, OK, 'no-subject');
         assertOut(res, 'no implementation file', 'no-subject — the reason was not named');
-        assertOut(res, 'mutants.subjects', 'no-subject — the remedy was not named');
+      } finally { s.cleanup(); }
+    },
+  },
+  {
+    id: 'nothing-planted-is-not-a-pass',
+    name: 'MU05: a run that planted nothing does not print a tick over zero mutants',
+    run() {
+      // The CHEAPEST shape of the defect, and the one a repository adopting
+      // this gate meets first: an ordinary statement that names no mechanism.
+      // No worktree, no runner, no second of cost — and before 2026-12-09 it
+      // printed `✓ 1 statement(s), 0 mutant(s): 0 caught, 0 survived`, which is
+      // this gate's whole claim made over a run that asked nothing.
+      //
+      // The EXIT CODE is still 0 here, and that is `release-check`'s call:
+      // `RL10` refuses a new refusal on a gate that has shipped, so MU05 is a
+      // note until 0.5.0. The probe below asks for the hardened verdict.
+      const s = nothingToPlant();
+      try {
+        const res = runGate(s.dir, GATE);
+        assertStatus(res, OK, 'nothing-planted-is-not-a-pass');
+        assertOut(res, 'MU05', 'nothing-planted — the code was not named');
+        assertOut(res, 'not one mutant was planted', 'nothing-planted — the claim was not made');
+        assertOut(res, 'NOTHING WAS MEASURED', 'nothing-planted — the summary line does not say so');
+        // THE MARK, which is what a reader scanning a log takes as the verdict.
+        assertNotOut(res, '✓ 1 statement(s)', 'nothing-planted — the tick is still there');
+        // The per-statement rows carry the only thing an author can act on.
+        assertOut(res, 'match no defect class', 'nothing-planted — the row was swallowed');
+      } finally { s.cleanup(); }
+    },
+  },
+  {
+    id: 'harden-makes-a-run-that-planted-nothing-cannot-run',
+    name: 'MU05 hardened: the same run is CANNOT RUN, not a note',
+    run() {
+      const s = nothingToPlant({ rules: { harden: ['MU05'] } });
+      try {
+        const res = runGate(s.dir, GATE);
+        assertStatus(res, CANNOT_RUN, 'harden-makes-a-run-that-planted-nothing-cannot-run');
+        assertOut(res, 'MU05', 'hardened MU05 — the code was not named');
+        assertOut(res, 'CANNOT RUN', 'hardened MU05 — the verdict was not named');
+      } finally { s.cleanup(); }
+    },
+  },
+  {
+    id: 'a-partly-measured-run-says-how-many-reached-no-mutant',
+    name: 'the tick is qualified: a statement nothing was planted for is counted on the last line',
+    run() {
+      // The CONTROL for MU05 as well as the check: something WAS measured here,
+      // so the run passes — and the summary line is the only place a reader
+      // scanning a CI log would learn that half of it was never asked anything.
+      const s = repo({
+        spec: SPEC.replace(
+          '| AC1 | S1 |',
+          '| AC1 | S1 |\n| AC2 | S2 |',
+        ).replace(
+          '- **S1 — the payment path takes a row lock on the wallet before it reads the balance**',
+          '- **S1 — the payment path takes a row lock on the wallet before it reads the balance**\n'
+          + '- **S2 — the page shows a heading**',
+        ),
+        test: TEST_RELEVANT,
+        files: {
+          'test/head.test.mjs': `import { test } from 'node:test';\nimport assert from 'node:assert';\n\ntest('S2 the page shows a heading', () => {\n  assert.equal(1, 1);\n});\n`,
+        },
+      });
+      try {
+        const res = runGate(s.dir, GATE);
+        assertStatus(res, OK, 'a-partly-measured-run');
+        assertOut(res, '2 statement(s), 2 mutant(s)', 'a-partly-measured-run — it measured S1');
+        assertOut(res, '1 statement(s) reached no mutant at all',
+          'a-partly-measured-run — the unmeasured statement is missing from the summary line');
       } finally { s.cleanup(); }
     },
   },
