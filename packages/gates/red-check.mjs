@@ -73,7 +73,7 @@ import {
   classifier, baseWorktree, WorktreeError, checkServices, undeclaredServices,
   listCases, caseDiff, detect, read, TEST_FORMATS,
   cannotIsolate, promiseKept, adapterNotes,
-  ruled, verdict, hardenFrom, markOf,
+  ruled, verdict, hardenFrom, markOf, levelOf,
 } from './_core.mjs';
 
 const NAME = 'red-check';
@@ -324,6 +324,11 @@ export async function redCheck({
   // assertion as the licence, and two worthless tests beside it. The question
   // "was this file's redness worth anything?" is about that file alone.
   const crashRed = results.filter((r) => r.verdict === 'crash-red');
+  // The same verdict one lane over, needed by three rules below: the
+  // declaration route (`RC05`, `RC04`) has to recognise a file whose CASES
+  // were measured, or `RC10`'s way out is refused by another rule in the same
+  // run — a remedy the gate names and then rejects.
+  const crashRedCases = caseResults.filter((r) => r.case !== null && r.verdict === 'crash-red');
   const undeclaredCrash = crashRed.filter(
     (r) => r.cause !== 'symbol' && !declarations.crashAccepted.some((d) => d.path === r.file),
   );
@@ -357,7 +362,8 @@ export async function redCheck({
     });
   }
   for (const d of declarations.crashAccepted) {
-    const hit = crashRed.find((r) => r.path === d.path || r.file === d.path);
+    const hit = crashRed.find((r) => r.path === d.path || r.file === d.path)
+      ?? crashRedCases.find((r) => r.file === d.path);
     if (hit && d.reason.length < rc.minReason) {
       findings.push({
         code: 'RC05', level: 'fail', path: d.path, line: null,
@@ -366,12 +372,28 @@ export async function redCheck({
       });
     }
   }
-  for (const d of [...declarations.exempt, ...declarations.crashAccepted]) {
+  for (const d of declarations.exempt) {
     if (!results.some((r) => r.file === d.path)) {
       findings.push({
         code: 'RC04', level: 'fail', path: d.path, line: null,
         message: `\`${d.kind}: ${d.path}\` names a file this branch did not add, so it excuses ` +
           'nothing. A declaration that quietly matches nothing is worse than none.',
+      });
+    }
+  }
+  // `crash-red-accepted` ALSO MATCHES A FILE WHOSE CASES WERE MEASURED, which
+  // is the half that makes `RC10` usable: a case added to a file that already
+  // existed leaves that file MODIFIED, so the only declaration the gate offers
+  // named a path this rule called "a file this branch did not add". The way out
+  // of one rule was a finding from another, and nothing noticed because the
+  // route had never been needed.
+  for (const d of declarations.crashAccepted) {
+    if (!results.some((r) => r.file === d.path)
+      && !caseResults.some((r) => r.case !== null && r.file === d.path)) {
+      findings.push({
+        code: 'RC04', level: 'fail', path: d.path, line: null,
+        message: `\`${d.kind}: ${d.path}\` names a file this branch neither added nor added a case ` +
+          'to, so it excuses nothing. A declaration that quietly matches nothing is worse than none.',
       });
     }
   }
@@ -406,6 +428,63 @@ export async function redCheck({
         message: `${r.file}: ${sentence(r.why)}. The cases it gained were not measured.`,
       });
     }
+  }
+
+  // ── A CRASH-RED CASE IS WORTH WHAT A CRASH-RED FILE IS WORTH (RC10) ──────
+  //
+  // MEASURED on 2026-12-09, the two doors side by side. A test that imports a
+  // symbol the base module does not export:
+  //
+  //   in a file the branch ADDED     ✗ RC09, exit 1
+  //   as a case in an existing file  ✓ crash-red, exit 0 — and the summary
+  //                                  line read "1 case(s) added to an existing
+  //                                  file FAIL WITHOUT THIS BRANCH"
+  //
+  // Same evidence, opposite verdicts, and the pass states the conclusion in
+  // words. Everything W4 and W5 built for the file lane — crash-red is not
+  // proof, a missing symbol is the crash an author could have avoided, a
+  // declaration is the way out — was simply absent one lane over, so moving a
+  // test into a file that already exists was a way around all of it.
+  //
+  // ONE CODE for both causes, where the file lane has two (`RC09` for the
+  // symbol, `RC02` for the rest): those are hardened since 0.3.0 and this is a
+  // note until 0.5.0, so it cannot be the same row in the ledger. The cause is
+  // in the message, where a reader needs it.
+  //
+  // GROUPED BY FILE AND CAUSE, because the render already learned this: a file
+  // that does not load at the base makes every case in it crash-red with one
+  // reason, and reporting that once per case suggests each was measured.
+  const undeclaredCases = crashRedCases.filter(
+    (r) => !declarations.crashAccepted.some((d) => d.path === r.file),
+  );
+  const rc10 = levelOf('RC10', hardenFrom(config));
+  const byFileAndCause = new Map();
+  for (const r of undeclaredCases) {
+    const key = `${r.file}\u0000${r.cause ?? ''}`;
+    const list = byFileAndCause.get(key) ?? [];
+    list.push(r);
+    byFileAndCause.set(key, list);
+  }
+  for (const list of byFileAndCause.values()) {
+    const first = list[0];
+    const names = list.map((r) => r.case).join(', ');
+    findings.push({
+      code: 'RC10', level: rc10 === 'fail' ? 'fail' : 'note', path: first.file, line: null,
+      message:
+        `${first.file} :: ${names} — ${list.length === 1 ? 'this case was' : `these ${list.length} cases were`} ` +
+        'ADDED by the branch and crash-red, which proves only that the file cannot be imported at ' +
+        'the merge base.\n         ' +
+        (first.cause === 'symbol'
+          ? 'The module RESOLVED and the thing inside it did not, so the subject\'s home is there: ' +
+            'the Given could have been built and the case could have failed on an assertion, which ' +
+            'is the verdict that proves something.'
+          : 'A case asserting nothing clears that bar, and a file that does not load at the base ' +
+            'makes every new case in it read the same.') +
+        '\n         Build it through what exists, or declare it — the declaration is per FILE and ' +
+        `covers every case in it:\n           ${rc.crashAcceptedTrailer}: ${first.file} — <why no assertion is reachable at the base>` +
+        (rc10 === 'fail' ? '' : '\n         A NOTE until 0.5.0, when it fails. ' +
+          '`rules: { harden: [\'RC10\'] }` refuses it today.'),
+    });
   }
 
   const counts = results.reduce((a, r) => ({ ...a, [r.verdict]: (a[r.verdict] ?? 0) + 1 }), {});
@@ -503,6 +582,15 @@ function runCase(cwd, file, c, rc, inv) {
  *  some do not — `invocation` and `prepare` are whole paragraphs — and
  *  appending to either produced `exited 3.. The cases…` in the output. */
 const sentence = (why) => String(why ?? '').replace(/\.\s*$/, '');
+
+/** The case lane's verdict tally, in the shape the file lane's `counts`
+ *  already prints. The pass line counted cases and never said what they were,
+ *  so an assertion-red case and a crash-red one read identically. */
+function caseVerdicts(cases) {
+  const by = new Map();
+  for (const c of cases) by.set(c.verdict, (by.get(c.verdict) ?? 0) + 1);
+  return [...by.entries()].map(([v, n]) => `${n} ${v}`).join(', ');
+}
 
 const escapeRe = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** POSIX single quoting: everything inside is literal, and a quote closes,
@@ -674,7 +762,9 @@ export function render(result, { json = false } = {}) {
   }
   for (const f of result.findings) {
     if (f.code === 'RC03') continue;   // already printed as its file's verdict
-    out.push(`[${NAME}] ${f.level === 'cannot-run' ? '?' : '✗'} ${f.code}  ${f.message}`);
+    // `markOf` and not a word comparison: a note printed as `✗` is a lie about
+    // the exit code, and this gate gained its first note with `RC10`.
+    out.push(`[${NAME}] ${f.level === 'cannot-run' ? '?' : markOf(f.level)} ${f.code}  ${f.message}`);
   }
   const tally = Object.entries(result.counts).map(([k, v]) => `${v} ${k}`).join(', ');
   const cases = (result.caseResults ?? []).filter((r) => r.case !== null);
@@ -697,18 +787,30 @@ export function render(result, { json = false } = {}) {
     const what = result.results.length > 0
       ? `${result.results.length} added test file(s): ${tally}${caseTally}`
       : `no added test file${caseTally.replace(/^, and /, ', ')}`;
-    out.push(`[${NAME}] ✗ ${result.findings.length} finding(s) — ${what}`);
+    // NOTES ARE NOT FAILURES, and this line carries the run's mark: while
+    // `RC10` is a note, a run whose only finding is one exits 0 and must not
+    // print `✗ 1 finding(s)` over it.
+    const fails = result.findings.filter((f) => f.level === 'fail').length;
+    out.push(fails > 0
+      ? `[${NAME}] ✗ ${fails} finding(s) — ${what}`
+      : `[${NAME}] ! ${result.findings.length} note(s), no finding — ${what}`);
   } else if (result.results.length === 0 && cases.length === 0) {
     out.push(`[${NAME}] ✓ no test file added on this branch — nothing to measure`);
   } else if (result.results.length === 0) {
+    // THE VERDICTS, not just the count. This line used to say that N cases
+    // "fail without this branch" whatever their verdicts were, so a crash-red
+    // case — which proves only that the file cannot be imported at the base —
+    // was reported in the words of the strongest result the gate has.
     out.push(
-      `[${NAME}] ✓ no test file added, and ${cases.length} case(s) added to an existing file fail ` +
-      `without this branch, against ${result.baseRef} (${result.base.slice(0, 8)})`,
+      `[${NAME}] ✓ no test file added, and ${cases.length} case(s) added to an existing file are ` +
+      `red without this branch (${caseVerdicts(cases)}), against ${result.baseRef} ` +
+      `(${result.base.slice(0, 8)})`,
     );
   } else {
     out.push(
       `[${NAME}] ✓ ${result.results.length} added test file(s) fail without this branch (${tally})` +
-      `${caseTally} against ${result.baseRef} (${result.base.slice(0, 8)})`,
+      `${caseTally}${cases.length > 0 ? ` (${caseVerdicts(cases)})` : ''} against ${result.baseRef} ` +
+      `(${result.base.slice(0, 8)})`,
     );
   }
   return withVersion(out);

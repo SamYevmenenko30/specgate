@@ -534,6 +534,13 @@
       "hardens": "0.3.0"
     },
     {
+      "code": "RC10",
+      "gate": "red-check",
+      "since": "0.4.0",
+      "hardens": "0.5.0",
+      "why": "a case the branch ADDED to a file that already existed is crash-red and undeclared \u2014 the same question `RC09` and `RC02` ask about an added FILE, which the case lane never asked. A separate code because those two harden since 0.3.0 and this one cannot: a repository with `redCheck.runCase` set passes today, so the refusal would redden it on the upgrade. `rules: { harden: ['RC10'] }` refuses it now"
+    },
+    {
       "code": "RD00",
       "gate": "ready",
       "since": "0.3.0",

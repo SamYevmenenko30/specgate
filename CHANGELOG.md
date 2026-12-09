@@ -20,6 +20,28 @@ in its entry here.
 
 ### Added
 
+- **`RC10`: a crash-red CASE is worth what a crash-red file is worth.** Measured
+  with one test through both doors — a case importing a symbol the base module
+  does not export. In a file the branch added: `✗ RC09`, exit 1. As a case added
+  to a file that already existed: `✓ crash-red`, exit 0, under a summary line
+  reading *1 case(s) added to an existing file fail without this branch*.
+  Everything the file lane was given for this — crash-red proves absence and not
+  aboutness, a missing symbol is the crash an author could have avoided, an
+  undeclared crash is a refusal — was absent one lane over, so moving a test
+  into an existing file was a way around all of it.
+
+  Two halves, and the second is what makes the first usable: a case added to a
+  file leaves that file MODIFIED, and `crash-red-accepted` was matched against
+  ADDED files alone, so the one declaration the gate offers earned `RC04` — *a
+  file this branch did not add*. It now matches a file whose cases were
+  measured, and `RC05` holds its reason to a sentence like any other. The pass
+  line also names the case verdicts (`1 crash-red`, `1 assertion-red`) instead
+  of claiming all of them "fail without this branch".
+
+  **A note until 0.5.0**, and a separate code for that reason: `RC09` and `RC02`
+  harden since 0.3.0, while a repository with `redCheck.runCase` set passes
+  today and a minor release may not redden it. `rules: { harden: ['RC10'] }`
+  refuses it now.
 - **`MU05`: a mutation run that planted nothing says so, instead of printing a
   tick.** Five states reach the end of `mutants` without a mutant — a statement
   whose words match no defect class, one no test cites, one whose class the

@@ -810,7 +810,10 @@ describe('total', () => {
 });
 `;
 
-function perCaseRepo({ config = NODE_PER_CASE, base = FILE_AT_BASE, head, files = {}, branchFiles = {} } = {}) {
+function perCaseRepo({
+  config = NODE_PER_CASE, base = FILE_AT_BASE, head, files = {}, branchFiles = {},
+  message = 'cases added to an existing file',
+} = {}) {
   return gitScratch({
     config,
     files: {
@@ -819,9 +822,28 @@ function perCaseRepo({ config = NODE_PER_CASE, base = FILE_AT_BASE, head, files 
       ...files,
     },
     branchFiles: { ...(head ? { 'src/total.test.mjs': head } : {}), ...branchFiles },
-    message: 'cases added to an existing file',
+    message,
   });
 }
+
+/** A case the branch added whose import of `average` cannot resolve at the
+ *  base: the MODULE is there and the symbol is not, which is the one crash an
+ *  author could usually have avoided (`RC09` for a file, `RC10` for a case). */
+const FILE_WITH_A_SYMBOL_CASE = `import { test, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import { total, average } from './total.mjs';
+describe('total', () => {
+  test('S1 sums a basket', () => { assert.equal(total([1, 2]), 3); });
+  test('S9 the average of a basket', () => { assert.equal(average([2, 4]), 3); });
+});
+`;
+const SUBJECT_WITH_AVERAGE = 'export const total = (xs) => xs.reduce((a, b) => a + b, 0);\n'
+  + 'export const average = (xs) => total(xs) / xs.length;\n';
+const symbolCaseRepo = (opts = {}) => perCaseRepo({
+  head: FILE_WITH_A_SYMBOL_CASE,
+  branchFiles: { 'src/total.mjs': SUBJECT_WITH_AVERAGE },
+  ...opts,
+});
 
 export const perCaseProbes = [
   {
@@ -849,9 +871,13 @@ export const perCaseProbes = [
           );
         }
         const plain = run(s);
+        // THE VERDICT, not just the count: this line said N cases "fail
+        // without this branch" whatever they were, so a crash-red case — which
+        // proves only that the file cannot be imported at the base — was
+        // reported in the words of the strongest verdict the gate has (RC10).
         assertOut(
           plain,
-          '1 case(s) added to an existing file fail without this branch',
+          '1 case(s) added to an existing file are red without this branch (1 assertion-red)',
           'and the tally says what it measured',
         );
       } finally { s.cleanup(); }
@@ -1212,6 +1238,71 @@ export const causeProbes = [
             `${got.verdict} / ${got.cause}. Before SG-D4 this was crash-red — a proof.`,
           );
         }
+      } finally { s.cleanup(); }
+    },
+  },
+  {
+    id: 'a-crash-red-case-is-not-a-silent-pass',
+    name: 'RC10: the case lane asks what the file lane asks, and it never did',
+    run() {
+      // MEASURED on 2026-12-09, the two doors side by side with one test:
+      // added as a FILE it is `✗ RC09`, exit 1; added as a CASE to a file that
+      // already existed it was `✓ crash-red`, exit 0 — under a summary line
+      // reading "1 case(s) added to an existing file FAIL WITHOUT THIS
+      // BRANCH". Moving a test into an existing file was a way around all of
+      // W4 and W5.
+      const s = symbolCaseRepo();
+      try {
+        const res = run(s);
+        assertStatus(res, 0, 'a crash-red case, RC10 still a note');
+        assertOut(res, 'RC10', 'a crash-red case says nothing by its own code');
+        assertOut(res, 'crash-red, which proves only that', 'and does not say what it proves');
+        assertOut(res, 'The module RESOLVED', 'and does not name the cause it can name');
+        assertOut(res, 'crash-red-accepted: src/total.test.mjs',
+          'and offers no way out, which is a refusal with no remedy');
+        // A note printed as `✗` is a lie about the exit code, and this gate had
+        // no note until this rule.
+        assertNotOut(res, '✗ RC10', 'a note printed as a failure');
+        assertNotOut(res, 'fail without this branch',
+          'the summary line still claims the proof it did not get');
+      } finally { s.cleanup(); }
+    },
+  },
+  {
+    id: 'harden-makes-a-crash-red-case-a-failure',
+    name: 'RC10 hardened: the same run is a finding, and the exit code says so',
+    run() {
+      const s = symbolCaseRepo({
+        config: { ...NODE_PER_CASE, rules: { harden: ['RC10'] } },
+      });
+      try {
+        const res = run(s);
+        assertStatus(res, 1, 'a crash-red case with RC10 hardened');
+        assertOut(res, '✗ RC10', 'hardened RC10 — the mark did not follow the level');
+        assertOut(res, '1 finding(s)', 'hardened RC10 — the tally counts notes as findings');
+      } finally { s.cleanup(); }
+    },
+  },
+  {
+    id: 'a-declared-crash-red-case-passes-and-is-not-RC04',
+    name: 'the way out of RC10 is not refused by RC04 one rule over',
+    run() {
+      // THE HALF THAT MAKES THE RULE USABLE. A case added to a file that
+      // already existed leaves that file MODIFIED, and `crash-red-accepted` was
+      // checked against ADDED files alone — so the only declaration the gate
+      // offers earned `RC04`, "a file this branch did not add". A refusal whose
+      // remedy another rule rejects is the defect this framework calls a false
+      // remedy, and it had never been exercised because nothing refused a case.
+      const s = symbolCaseRepo({
+        message: 'tests\n\ncrash-red-accepted: src/total.test.mjs — the export is added by this '
+          + 'branch and the module cannot be imported without it, so no assertion is reachable here',
+      });
+      try {
+        const res = run(s);
+        assertStatus(res, 0, 'a declared crash-red case');
+        assertNotOut(res, 'RC10', 'the declaration did not excuse the case');
+        assertNotOut(res, 'RC04', 'the declaration was refused by the rule that guards declarations');
+        assertOut(res, '1 crash-red', 'and the pass line does not say which verdict it got');
       } finally { s.cleanup(); }
     },
   },

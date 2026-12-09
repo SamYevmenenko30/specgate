@@ -146,6 +146,24 @@ One thing the lane cannot do, and says so per run: a file that does not **load**
 at the base makes every one of its new cases crash-red for the same reason, so
 what was measured is the file and not the cases.
 
+**And the lane accepted that crash as proof until 2026-12-09.** Everything the
+file lane was given for exactly this — crash-red proves absence and not
+aboutness (W4), a missing SYMBOL is the crash an author could have avoided
+(`RC09`), an undeclared crash is a refusal (`RC02`) — was absent one lane over.
+Measured with one test through both doors: as a file the branch added it is
+`✗ RC09` and exit 1; as a case added to a file that already existed it was
+`✓ crash-red` and exit 0, under a summary line reading *1 case(s) added to an
+existing file fail without this branch*. So moving a test into an existing file
+was a way around all of it.
+
+`RC10` asks the case the same question, a note until 0.5.0 because a repository
+with `redCheck.runCase` set passes today and a minor release may not redden it.
+Two halves, and the second is what makes the first usable: a case added to a
+file leaves that file MODIFIED, and `crash-red-accepted` was matched against
+ADDED files alone — so the one declaration the gate offers earned `RC04`, *a
+file this branch did not add*. The way out of one rule was a finding from
+another, and nothing had noticed because nothing had ever needed the route.
+
 ## W3 — Ids restart at S1 in every spec
 
 Under `idScope: 'per-spec'` a bare `S4` in a test names one statement per file
