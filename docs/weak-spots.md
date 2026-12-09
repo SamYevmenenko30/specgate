@@ -592,7 +592,7 @@ Three shapes, and which ones disqualify is itself a decision:
 
 | shape | what it catches | effect |
 |---|---|---|
-| `unaccounted-time` | wall clock against what the lanes reported doing — the recorded 8h10m against 4h20m | **disqualifies**: every duration in the run is then meaningless |
+| `unaccounted-time` | wall clock against what the lanes reported doing — the recorded 8h10m against 4h20m. Only a lane that reports its OWN total of work can be compared against, which is `gate-probes` and nothing else, so for a repository whose lanes are commands this shape is structurally silent — the paragraph below the table is where that was found and it belongs in the row | **disqualifies**: every duration in the run is then meaningless |
 | `lane-outlier` | a lane at ten times its own median over at least five recorded runs | **disqualifies**: it was waiting on something |
 | `loaded-machine` | load average per CPU | **explains**. A CI runner is often loaded and a run that PASSED at load 3 is a fine run; disqualifying those gets the check turned off, which is worse than not having it |
 
