@@ -117,6 +117,15 @@ in its entry here.
   costs. `--quick` is unaffected: it skips the probe set deliberately and says
   so in its own footer.
 
+  **Measured PER GATE since 2026-12-09.** "The probe set ran" was read from the
+  lane's presence, so a lane that ran NARROWED — `--gate`, `--probe` — credited
+  every gate in the block with the probes that exist in the tree rather than
+  with the ones it asked about. The count now comes from the lane's own
+  `--json`, keyed by pack, and a gate nothing asked about is named in the note
+  (or disqualified, when the rule is hardened). Same rule, same code, same
+  schedule: the sentence above already said it and a narrowed lane did not do
+  it.
+
 ### Fixed
 
 - **`assertion-red` reported the word `AssertionError` and nothing else.** The
