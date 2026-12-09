@@ -99,5 +99,6 @@ export {
 export { checkServices, undeclaredServices, parseUrl, describe } from './src/db-guard.mjs';
 export { EXIT, say } from './src/exit.mjs';
 export {
-  ORDER, QUICK, NEEDS_BASE, plan, stepVerdict, applyLedger, probeLaneRan,
+  ORDER, QUICK, NEEDS_BASE, DEFAULT_ABSENT, UNDECIDED_PINNED,
+  plan, stepVerdict, applyLedger, probeLaneRan,
 } from './src/umbrella.mjs';

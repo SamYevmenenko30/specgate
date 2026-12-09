@@ -328,4 +328,73 @@ export const probes = [
       }
     },
   },
+  {
+    id: 'every-gate-is-in-the-default-set-or-says-why-not',
+    name: 'a gate absent from the default with no reason written down is a gate nobody is told they have',
+    async run() {
+      // The forward direction is one column over: READY_GATES against the
+      // commands the CLI runs. This is the OTHER direction, and nothing checked
+      // it — `ORDER` is what a repository gets when it declares no steps, so a
+      // gate in READY_GATES and not in ORDER is carried, documented, probed and
+      // run nowhere by default. Measured when this probe was written: eight of
+      // fifteen, with no reason recorded anywhere in the tree.
+      const { ORDER, DEFAULT_ABSENT, UNDECIDED_PINNED } = await import('../_core.mjs');
+      // READY_GATES is module-private, and read by text here for the reason the
+      // CLI gives its own NOT_A_GATE: a second copy of the list goes stale and
+      // the probe is then checking its own copy.
+      const cfg = readFileSync(join(ROOT, 'packages/core/src/config.mjs'), 'utf8');
+      const at = cfg.indexOf('const READY_GATES = new Set([');
+      const listed = at < 0 ? []
+        : [...cfg.slice(at, cfg.indexOf(']', at)).matchAll(/'([a-z][a-z-]+)'/g)].map((m) => m[1]);
+      if (listed.length === 0) {
+        throw new ProbeFailure(
+          'READY_GATES could not be read from core/src/config.mjs, so this probe is checking '
+          + 'nothing. Either it was re-worded, in which case fix this probe, or it is gone.',
+        );
+      }
+
+      const unexplained = listed.filter((g) => !ORDER.includes(g) && !(g in DEFAULT_ABSENT));
+      if (unexplained.length > 0) {
+        throw new ProbeFailure(
+          `${unexplained.join(', ')} can be a lane and is not in the default set, with no reason `
+          + 'in DEFAULT_ABSENT (core/src/umbrella.mjs). A repository that declares no steps gets '
+          + 'neither the gate nor a sentence saying why, and reads the default as the whole '
+          + 'framework.',
+        );
+      }
+
+      const stale = Object.keys(DEFAULT_ABSENT)
+        .filter((g) => ORDER.includes(g) || !listed.includes(g));
+      if (stale.length > 0) {
+        throw new ProbeFailure(
+          `DEFAULT_ABSENT explains ${stale.join(', ')}, which the default set runs or this `
+          + 'framework does not carry. A reason for an absence that is not there is read as a '
+          + 'limit that is not there.',
+        );
+      }
+
+      // A row whose reason is a shrug is worse than no row: it reads as decided.
+      const KINDS = ['cannot', 'undecided'];
+      const shrug = Object.entries(DEFAULT_ABSENT).filter(([, r]) => !KINDS.includes(r?.kind)
+        || typeof r?.why !== 'string' || r.why.trim().length < 40);
+      if (shrug.length > 0) {
+        throw new ProbeFailure(
+          `${shrug.map(([g]) => g).join(', ')} in DEFAULT_ABSENT has no \`kind\` of `
+          + `${KINDS.join(' or ')}, or a \`why\` short enough to be a placeholder. The map exists `
+          + 'so that an absence costs somebody a sentence; a row that costs nothing is the '
+          + 'silent absence again, with a key in front of it.',
+        );
+      }
+
+      const undecided = Object.entries(DEFAULT_ABSENT)
+        .filter(([, r]) => r.kind === 'undecided').map(([g]) => g);
+      if (undecided.length !== UNDECIDED_PINNED) {
+        throw new ProbeFailure(
+          `${undecided.length} row(s) of DEFAULT_ABSENT say \`undecided\` (${undecided.join(', ')}) `
+          + `and UNDECIDED_PINNED is ${UNDECIDED_PINNED}. It is a pin and not a maximum: decide one `
+          + 'and lower it, park a ninth gate and raise it. Either way the number is in a diff.',
+        );
+      }
+    },
+  },
 ];

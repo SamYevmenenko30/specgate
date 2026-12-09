@@ -26,6 +26,84 @@ export const ORDER = [
 ];
 
 /**
+ * The gates this framework CARRIES that ORDER does not run, each with the
+ * reason and which kind of reason it is.
+ *
+ * ORDER is what a repository gets when it declares no steps, so a gate in
+ * neither list is a gate nobody is told they have: eight of the fifteen in
+ * `READY_GATES` were absent from the default with nothing written down
+ * anywhere, and a silent absence reads as "this framework has seven gates".
+ * That is W6 one level up from the gate — not a gate nobody has seen fail, a
+ * gate nobody has seen at all.
+ *
+ * The eight are not one thing, and the kind is the half that matters:
+ *
+ *   'cannot'     no default can give it what it needs — a forge, a runner that
+ *                isolates one case, a budget. `doctor` says which, per
+ *                repository, and naming the missing capability is the whole row.
+ *   'undecided'  it is usable in this repository and absent from the default
+ *                because nobody decided. UNDECIDED_PINNED below is the count,
+ *                exactly, so deciding one means lowering it and parking a ninth
+ *                gate here means raising it. Either way somebody writes a line.
+ */
+export const DEFAULT_ABSENT = {
+  'review-present': {
+    kind: 'cannot',
+    why: "it reads a pull request's comments and writes a commit status, so it needs"
+      + ' `reviewPresent.forge`; no default can reach a forge from the repository alone.',
+  },
+  'audit-present': {
+    kind: 'cannot',
+    why: 'the same forge as review-present, and the artifact it reads comes from a model'
+      + ' sampler this framework discounts on purpose: a default lane would price a paid run'
+      + ' into every branch that touches prose.',
+  },
+  predictions: {
+    kind: 'cannot',
+    why: 'it needs a command that runs ONE CASE (`redCheck.runCase`, or an adapter with'
+      + ' `runCase`), and `predictions.paths` ships empty — as a default it would cost a lane'
+      + ' and refuse nothing.',
+  },
+  mutants: {
+    kind: 'cannot',
+    why: 'it needs a command that runs a test, and its catalogue is minutes to hours — 9 027'
+      + ' mutants on the largest corpus measured — which is what `--plan` exists to say before'
+      + ' anybody turns it on.',
+  },
+  'merge-check': {
+    kind: 'undecided',
+    why: 'usable here, and it needs a merge base. A push to the default branch, which is where'
+      + ' most CI runs, has none, so promoting it to the default turns those runs into CANNOT'
+      + ' VERIFY rather than into a verdict — that cost is the open decision, not an oversight.',
+  },
+  citations: {
+    kind: 'undecided',
+    why: 'usable here. Its orphan lane hard-fails and is the only such lane in this framework'
+      + ' with no declaration trailer of its own, so as a default it refuses a correct branch'
+      + ' in the middle of withdrawing a statement. The tier split is the open decision.',
+  },
+  'release-check': {
+    kind: 'undecided',
+    why: 'usable here on the rule ledger alone, with or without a changelog. Whether a'
+      + ' repository that makes no version promise should carry the lane at all is undecided.',
+  },
+  'arch-check': {
+    kind: 'undecided',
+    why: 'usable here and quick enough for the inner loop. It needs a module model to say'
+      + ' anything, and whether a repository without one should get the lane — reading a tree'
+      + ' against no model — was never decided.',
+  },
+};
+
+/**
+ * How many rows of `DEFAULT_ABSENT` may say `undecided`, exactly. A pin and not
+ * a maximum: a count nobody has to lower is a count that drifts, and this
+ * repository's own measurement is that nine of sixteen hand-maintained counts
+ * in its README were wrong when a probe first read them.
+ */
+export const UNDECIDED_PINNED = 4;
+
+/**
  * Which lanes belong in the inner loop — the tree gates, and NOT the probe set.
  * Measured on this repository: `gate-probes` was 216 s of a 217 s `--quick`,
  * because it spawns a process per probe and several of them check out a
