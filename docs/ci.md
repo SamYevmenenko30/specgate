@@ -207,6 +207,14 @@ recorded runs and a 742-probe `gate-probes --json`, which is lower than the
 README's headline against this row, because the README was two steps behind the
 series ([weak-spots.md](weak-spots.md), W12) until one was written.
 
+**Measured, 2026-12-08.** This repository now has runs of its own: four, 30
+jobs each, **6.68 to 7.97 min** summed job by job through the Actions API, so
+the row above is 2.1 to 2.5 times the lowest of them. Twenty-eight jobs of the
+20 s per-job overhead the estimate assumes come to 9.33 min on their own, more
+than any real run cost in total. The row stays, labelled an estimate, because
+the probe chain is built on it and because what it got wrong is the lesson:
+[weak-spots.md](weak-spots.md), W12.
+
 Three things in that table are worth more than the numbers.
 
 **The gates are not the bill.** The claim this document carried since November —
@@ -470,6 +478,12 @@ a runner is not. Both are fixed and each is pinned by a probe that fails
 against the old code. What this run still says nothing about: required checks,
 `skipped` counting as one, and rulesets — this repository has none of them, so
 those claims below still come from the four source repositories.
+
+**Four runs by 2026-12-08.** 30 jobs each; the last two green end to end, once
+the two defects above were fixed. Summed job by job through the Actions API:
+7.97, 7.78, 6.83 and 6.68 runner-minutes, newest last. That range is this
+repository's own cost, and `specgate cost --repo` still refuses to price a pull
+request here, because there has not been one.
 
 **None of these workflows had ever executed** while the repository they were
 written in had no remote (SG-E6: name, home, licence, owner), so there was no

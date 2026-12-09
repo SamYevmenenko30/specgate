@@ -18,11 +18,12 @@ product: a gate that cannot answer says so and names what is missing, rather
 than passing quietly.
 
 The same pipeline had been built four times before this existed, in four
-stacks: **45 169 lines of gate code in 105 files with not one shared line**
-between them, and exactly one spec section title common to all four. The copies
-could not learn from one another — one of them knew that a gate reached through
-a symlinked path exits 0 having run nothing, and the other three still had that
-bug. This is that pipeline once.
+stacks: **45 169 lines of gate code in 105 files**, and exactly one spec
+section title common to all four. The two copies that were compared file by
+file share **16 export names out of 107, and not one implementation**. The
+copies could not learn from one another — one of them knew that a gate reached
+through a symlinked path exits 0 having run nothing, and the other three still
+had that bug. This is that pipeline once.
 
 ## The three phases
 
@@ -142,16 +143,30 @@ specgate release-check  — 28 probes; is the version number a promise
 specgate init           — writes a config and a first spec
 ```
 
-## What it costs per pull request
+## What it costs in CI
 
-**16.66 runner-minutes**, over 28 jobs — and **2.8 s of that is the gates**.
-Everything else is proving they still work. At GitHub's published Linux rate
-that is **$0.13 a pull request**, and nothing at all for a public repository.
+**Measured on this repository's own runs: 6.68 to 7.97 runner-minutes over 30
+jobs** — four runs of the full workflow, summed job by job through the GitHub
+Actions API. Every one of them was billed nothing, because the repository is
+public. Twenty-eight of those jobs are one probe pack each; the other two are
+the tree gates and the same gate pointed at the demo corpus. The gates
+themselves are 2.8 s of the total: all the rest is proving they still work.
 
-That figure is derived in [docs/ci.md](docs/ci.md) from recorded local runs
-plus a per-job overhead measured where CI really runs, and a probe holds the two
-pages to one number. For a real commit, `specgate cost --repo owner/name`
-prices it through the GitHub API, job by job.
+Until those runs existed this page led with an estimate, 2.1 to 2.5 times the
+measurement it has now:
+**16.66 runner-minutes**, over 28 jobs — and **2.8 s of that is the gates**,
+built from recorded local runs plus 20 s of assumed overhead per job. Those 28
+jobs of assumed overhead are 9.33 minutes of the 16.66 on their own — more than
+any of the four real runs cost in total. The estimate is still derived in
+[docs/ci.md](docs/ci.md), and a probe holds the two pages to one number: a
+chain that keeps two pages from drifting apart, and that never had anything to
+say about whether the number was right.
+
+`specgate cost --repo owner/name` prices a real commit through the GitHub API,
+job by job. Here it refuses — `CS00 CANNOT RUN`, no completed `pull_request`
+run, "nothing has been measured, which is not a cost of zero" — because this
+repository has never had a pull request. Everything above is a push to the
+default branch.
 
 It reports MINUTES. Money needs `--rate`, because a minute of a GitHub-hosted
 runner has a published price and a minute of your own cluster does not — and a
