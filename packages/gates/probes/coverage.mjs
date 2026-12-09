@@ -31,7 +31,7 @@ import { fileURLToPath } from 'node:url';
 import { allGroups } from './groups.mjs';
 import { declaredCodes } from '../release-check.mjs';
 import {
-  ProbeFailure, scratch, runCli, assertStatus, assertOut, assertNotOut,
+  ProbeFailure, scratch, gitScratch, runCli, runGate, assertStatus, assertOut, assertNotOut,
 } from './_harness.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -635,6 +635,60 @@ export const probes = [
           `${wrong.join('; ')}. The README's headline is the first number anybody reads about `
           + 'this framework and the last one to get updated, so it is held against the page that '
           + 'owns the estimate rather than against a number of its own',
+        );
+      }
+    },
+  },
+  {
+    id: 'an-empty-base-ref-is-a-variable-nobody-set',
+    name: 'the coupling that makes five readers safe is one refactor from making them all wrong',
+    run() {
+      // MEASURED on 2026-12-07, in CI and nowhere else: `merge-check` read the
+      // empty `SPECGATE_BASE_REF` this repository's workflow sets on a push
+      // event as a ref whose name is "", and 30 of its 34 probes failed —
+      // every one that reads a merge. Hundreds of local probes had never seen
+      // it, because a laptop leaves the variable unset.
+      //
+      // The other readers are safe, and it is worth saying why, because it is
+      // not a decision any of them took: each writes `named ? [named] :
+      // fallbacks`, and an empty string is falsy, so it lands in the fallback
+      // list. `merge-check` compared against `null` instead. ONE refactor from
+      // truthiness to `!== null` returns the defect to every one of them at
+      // once, and until this probe nothing held that.
+      //
+      // The census is read from the gate sources rather than listed here, so a
+      // reader written next month is covered the day it is written instead of
+      // when somebody remembers this probe exists.
+      const readers = readdirSync(GATES)
+        .filter((f) => f.endsWith('.mjs') && !f.startsWith('_'))
+        .filter((f) => readFileSync(join(GATES, f), 'utf8').includes('process.env.SPECGATE_BASE_REF'))
+        .map((f) => f.replace(/\.mjs$/, ''))
+        .sort();
+      if (readers.length === 0) {
+        throw new ProbeFailure(
+          'no gate reads `process.env.SPECGATE_BASE_REF`, so this probe is checking nothing. '
+          + 'Either the variable is gone — in which case the workflow that sets it is too — or '
+          + 'the reads moved somewhere this census cannot see.',
+        );
+      }
+      // A duration is the one part of a verdict that differs between two runs
+      // of the same gate, so it is the one part not compared.
+      const same = (res) => `${res.status} ${String(res.out ?? '').replace(/\d+(\.\d+)? ?ms/g, 'Nms')}`;
+      const differs = [];
+      const s = gitScratch({ branchFiles: { 'docs/note.md': 'x\n' } });
+      try {
+        for (const gate of readers) {
+          const unset = runGate(s.dir, gate, []);
+          const empty = runGate(s.dir, gate, [], { SPECGATE_BASE_REF: '' });
+          if (same(unset) !== same(empty)) differs.push(`${gate} (${unset.status} vs ${empty.status})`);
+        }
+      } finally { s.cleanup(); }
+      if (differs.length > 0) {
+        throw new ProbeFailure(
+          `${differs.join('; ')}: the gate answers differently when SPECGATE_BASE_REF is set to `
+          + 'the empty string than when it is unset. A variable a workflow writes on every push '
+          + 'and a variable nobody set are the same thing, and a gate that can tell them apart '
+          + 'is a gate whose verdict depends on which environment asked it.',
         );
       }
     },

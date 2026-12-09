@@ -97,11 +97,12 @@ probes average 0.6 s — which is the other reason `gate-probes --json` carries
 per-probe timings now.
 
 What to read instead is the per-group cost. Re-measured 2026-12-01 on the whole
-set — **715 probes, 366.0 s of probe time**, at a load average of 5.6 (763 since
+set — **715 probes, 366.0 s of probe time**, at a load average of 5.6 (764 since
 SG-D8, SG-E8, SG-D9, SG-D10, the README-count probe, the one that pins the
 pair below, the one that pins an empty base ref the one that makes a gate
-absent from the default set say why and the three that hold a NARROWED probe lane to
-the gates it asked about; the per-group split below
+absent from the default set say why the three that hold a NARROWED probe lane to
+the gates it asked about and the one that holds every reader of SPECGATE_BASE_REF to
+treating an empty one as unset; the per-group split below
 is not re-timed) — with
 every number taken from `gate-probes --json`, which carries a per-probe time for
 exactly this reason. Three rows of an earlier version of this table had the
@@ -248,7 +249,7 @@ only question management will ask.
 | bucket | what belongs in it | here |
 |---|---|---|
 | **every push** (and every PR) | anything whose cost is in seconds: every gate in this framework, and the one probe per pack that proves the pack is not dead | the nine lanes that are not the probe set — **2.8 s in all** — and `--probe baseline`, 21 probes in **21.9 s** |
-| **the merge point** (push to the default branch) | anything whose cost is in minutes and whose signal is about the merged result rather than about this edit | the full probe set: 763 probes, 7.2 min of probe time, **16.66 runner-minutes** across 28 jobs |
+| **the merge point** (push to the default branch) | anything whose cost is in minutes and whose signal is about the merged result rather than about this edit | the full probe set: 764 probes, 7.2 min of probe time, **16.66 runner-minutes** across 28 jobs |
 | **on demand** | anything that spends money, or hours | `specgate wave` (an API key, in a loop), `specgate mutants` (9 027 mutants on the largest corpus), `specgate audit` (a model) |
 
 A lane declares its bucket where the lane is declared — `ready.steps[].when`,

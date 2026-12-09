@@ -68,7 +68,7 @@ specgate red-check      — 43 probes; every added test file must fail at
                           says WHY: a hook that failed is not a proof, and a
                           runner that never loaded the file is not a verdict —
                           it is held to the report its adapter promised
-specgate ready          — 32 probes; one command, one block, and a
+specgate ready          — 35 probes; one command, one block, and a
                           header that comes from machine statuses, never prose.
                           Every verdict carries a run FINGERPRINT (14 probes):
                           wall clock against the work the lanes report, load per
@@ -80,7 +80,7 @@ specgate ready          — 32 probes; one command, one block, and a
                           nor a pass
 specgate ready-history  — the recorded runs, and what differs between them
 specgate lights         — the lane table, running nothing
-specgate gate-probes    — the gate that checks the others — 763 probes, one
+specgate gate-probes    — the gate that checks the others — 764 probes, one
                           addressable pack per gate and `--probe <id>` for one
                           probe by name. An id nobody matches is CANNOT RUN,
                           and a narrowed run says how many of the set it ran
