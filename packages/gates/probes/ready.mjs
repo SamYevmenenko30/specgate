@@ -457,6 +457,91 @@ export const probes = [
     },
   },
   {
+    id: 'a-narrowed-probe-lane-names-the-gates-nothing-asked-about',
+    name: 'a lane that RAN is not a lane that asked about this gate',
+    run() {
+      // MEASURED before the branch that makes this pass: this exact config
+      // printed READY, status 0, no finding of any kind, and credited
+      // docs-links with the 11 probes in the tree while the 15 the lane
+      // actually asked were `test-cases`'s. "It has a probe" meant "a probe
+      // exists somewhere in this checkout" — the claim RD02 was written to
+      // stop meaning, one level above where it was fixed.
+      const s = gitScratch({
+        config: {
+          ticketPrefixes: ['DEMO'],
+          ready: {
+            steps: [
+              { gate: 'docs-links' },
+              { gate: 'gate-probes', args: ['--gate', 'test-cases'] },
+            ],
+          },
+        },
+      });
+      try {
+        const res = run(s);
+        assertStatus(res, 0, 'a note does not change the verdict');
+        assertOut(res, '! RD02', 'the same rule, as a NOTE');
+        assertOut(res, 'NARROWED', 'and it says the lane ran narrowed');
+        assertOut(res, 'not about docs-links', 'naming the gate nothing asked about');
+        assertOut(res, 'widen the lane', 'with the advice that fits a lane that exists');
+        assertNotOut(res, "add `{ gate: 'gate-probes' }`", 'and not the advice for a missing one');
+        assertOut(res, 'READY', 'the verdict is unchanged while it is a note');
+      } finally { s.cleanup(); }
+    },
+  },
+  {
+    id: 'harden-makes-a-narrowed-lane-disqualify-what-it-skipped',
+    name: 'the same escape hatch the missing-lane half already offers',
+    run() {
+      const s = gitScratch({
+        config: {
+          ticketPrefixes: ['DEMO'],
+          rules: { harden: ['RD02'] },
+          ready: {
+            steps: [
+              { gate: 'docs-links' },
+              { gate: 'gate-probes', args: ['--gate', 'test-cases'] },
+            ],
+          },
+        },
+      });
+      try {
+        const res = run(s);
+        assertStatus(res, 1, 'hardened: the gate ran and nothing checked that it works');
+        assertOut(res, '✗ RD02', 'the same code, no longer a note');
+        assertOut(res, 'cannot verify', 'and the gate the narrowing skipped is disqualified');
+        assertNotOut(res, 'until 0.5.0', 'a hardened rule does not advertise a note period');
+      } finally { s.cleanup(); }
+    },
+  },
+  {
+    id: 'a-narrowed-lane-that-covers-its-gates-says-nothing',
+    name: 'the control: narrowing is not the defect, skipping a lane is',
+    run() {
+      // Without this probe the rule above is satisfied by refusing every
+      // narrowed run, which would make `--gate` unusable in a repository that
+      // runs its packs as separate CI jobs — this one does.
+      const s = gitScratch({
+        config: {
+          ticketPrefixes: ['DEMO'],
+          rules: { harden: ['RD02'] },
+          ready: {
+            steps: [
+              { gate: 'docs-links' },
+              { gate: 'gate-probes', args: ['--gate', 'docs-links'] },
+            ],
+          },
+        },
+      });
+      try {
+        const res = run(s);
+        assertStatus(res, 0, 'the narrowing asked about the only gate lane there is');
+        assertOut(res, 'READY', 'so the verdict stands');
+        assertNotOut(res, 'RD02', 'and the rule has nothing to say');
+      } finally { s.cleanup(); }
+    },
+  },
+  {
     id: 'quick-says-it-skipped-the-probes-and-does-not-repeat-the-rule',
     name: 'a flag somebody typed is not a lane nobody declared',
     run() {

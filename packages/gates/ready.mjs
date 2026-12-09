@@ -65,14 +65,14 @@ import { fileURLToPath } from 'node:url';
 
 import {
   EXIT, say, loadConfig, ConfigError, parseArgv, ArgvError, VERSION, withVersion,
-  ORDER, QUICK, NEEDS_BASE, plan, stepVerdict, applyLedger, probeLaneRan,
+  ORDER, QUICK, NEEDS_BASE, plan, stepVerdict, applyLedger, probeLaneRan, probesAsked,
   fingerprint, suspicious, readLedger, compareRuns, levelOf, hardenFrom, markOf,
   unitsOf, unsafeUnit, outcomeOf, withholds, RERUN,
 } from './_core.mjs';
 
 const NAME = 'ready';
 
-export { ORDER, QUICK, NEEDS_BASE, plan, stepVerdict, applyLedger, probeLaneRan };
+export { ORDER, QUICK, NEEDS_BASE, plan, stepVerdict, applyLedger, probeLaneRan, probesAsked };
 
 const CLI = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'cli', 'bin', 'specgate.mjs');
 
@@ -219,8 +219,26 @@ export async function ready({
   // `rules: { harden: ['RD02'] }` makes it bite immediately, which is how an
   // adopter prices the change before it arrives.
   const probesRan = probeLaneRan(steps, { quick });
-  const rd02 = probesRan ? null : levelOf('RD02', hardenFrom(config));
-  applyLedger(results, [...probes.byGate], { probesRan: probesRan || rd02 !== 'fail' });
+  // A lane that RAN is not the same as a lane that asked about this gate. The
+  // rule's own sentence is "the probe set did not RUN in this run, which is a
+  // different claim from the probe COUNT" — and a narrowed lane does not run
+  // for the gates it skipped, which is that same claim one level finer.
+  // `--quick` is excluded here for the reason it is excluded above: a flag
+  // somebody typed is a different thing from a lane nobody declared.
+  const asked = quick || !probesRan ? null
+    : probesAsked(results.find((r) => r.kind === 'gate' && r.gate === 'gate-probes')?.json ?? null);
+  const laneGates = results
+    .filter((r) => r.kind === 'gate' && r.gate !== 'gate-probes').map((r) => r.gate);
+  // The LANES this run has, not every pack in the tree: a repository that runs
+  // two gates and the two packs behind them has had its probe set run, and a
+  // rule that compared against the tree would refuse it for the 30 packs it
+  // has no lane for.
+  const skipped = asked === null ? [] : laneGates.filter((g) => !asked.has(g));
+  const rd02 = probesRan && skipped.length === 0 ? null : levelOf('RD02', hardenFrom(config));
+  applyLedger(results, [...probes.byGate], {
+    probesRan: probesRan || rd02 !== 'fail',
+    asked: rd02 === 'fail' ? asked : null,
+  });
 
   // ── the fingerprint, and what it is allowed to do to the verdict ─────────
   //
@@ -280,15 +298,23 @@ export async function ready({
     const unchecked = results.filter((r) => r.kind === 'gate' && r.gate !== 'gate-probes');
     findings.push({
       code: 'RD02', level: rd02, path: null, line: null,
-      message: `ready.steps has no \`gate-probes\` lane, so the probe set did not run and nothing `
-        + `checked that ${unchecked.length} gate(s) still work — `
-        + `${probes.total} probe(s) exist in the tree and none of them was asked.\n`
+      message: (skipped.length > 0
+        ? `ready.steps runs \`gate-probes\` NARROWED — it asked about ${asked.size} pack(s) and `
+          + `not about ${skipped.join(', ')} — so nothing checked that ${skipped.length} `
+          + `gate(s) of this run still work.\n`
+        : `ready.steps has no \`gate-probes\` lane, so the probe set did not run and nothing `
+          + `checked that ${unchecked.length} gate(s) still work — `
+          + `${probes.total} probe(s) exist in the tree and none of them was asked.\n`)
         + '         A probe COUNT is a fact about the checkout; this run is a fact about the '
         + 'commit, and only the second one is what "a lane with no probes behind it is cannot '
         + 'verify" was ever read as saying.'
         + (rd02 === 'note'
-          ? '\n         A NOTE until 0.5.0: add `{ gate: \'gate-probes\' }` to `ready.steps`, or '
-            + '`rules: { harden: [\'RD02\'] }` to make it disqualify every gate lane today.'
+          ? '\n         A NOTE until 0.5.0: '
+            + (skipped.length > 0
+              ? 'widen the lane — its `--gate` or `--probe` argument is the narrowing'
+              : 'add `{ gate: \'gate-probes\' }` to `ready.steps`')
+            + ', or `rules: { harden: [\'RD02\'] }` to make it disqualify the gate lanes '
+            + 'nothing asked about today.'
           : ''),
     });
   }

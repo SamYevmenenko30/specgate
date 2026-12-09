@@ -229,7 +229,7 @@ export function stepVerdict(status, stdout) {
  * upgrade. That is what the rule ledger's note period is for, and `ready` is
  * what decides the level; this function takes the answer.
  */
-export function applyLedger(steps, counts, { probesRan = true } = {}) {
+export function applyLedger(steps, counts, { probesRan = true, asked = null } = {}) {
   const byGate = new Map(counts ?? []);
   for (const step of steps) {
     if (step.kind !== 'gate' || step.gate === 'gate-probes') continue;
@@ -244,9 +244,47 @@ export function applyLedger(steps, counts, { probesRan = true } = {}) {
       step.disqualified = 'the probe set did not run in this run, so nothing checked that this '
         + `gate still works — ${declared} probe(s) exist and none of them was asked`;
       step.verdict = 'cannot verify';
+      continue;
+    }
+    // The lane RAN, and ran NARROWED. `asked` is what it actually asked about,
+    // read from its own `--json`; a gate the narrowing skipped is in exactly
+    // the position RD02 names, one level finer than per run. Measured before
+    // this branch existed: a config of `[{gate:'docs-links'},{gate:'gate-probes',
+    // args:['--gate','coverage']}]` printed READY, status 0, and credited
+    // docs-links with its 11 tree probes while the 13 asked were coverage's.
+    if (asked !== null) {
+      const ran = asked.get(step.gate) ?? 0;
+      step.probesAsked = ran;
+      if (ran === 0) {
+        step.disqualified = 'the probe set ran NARROWED in this run and asked nothing about this '
+          + `gate, so nothing checked that it still works — ${declared} probe(s) exist and none `
+          + 'of them was asked';
+        step.verdict = 'cannot verify';
+      }
     }
   }
   return steps;
+}
+
+/**
+ * What the probe lane actually ASKED ABOUT, by pack, from its own `--json`.
+ *
+ * `null` when there is nothing to read — no lane, or a lane whose verdict a
+ * machine could not parse — because an unreadable answer must not be read as
+ * "it asked about everything". The key is the probe row's `pack`, which is the
+ * gate a group is about (`for ?? gate`), the same key `probeCounts()` uses, so
+ * the two sides of the comparison cannot mean different things.
+ */
+export function probesAsked(json) {
+  const rows = Array.isArray(json?.probes) ? json.probes : null;
+  if (rows === null) return null;
+  const by = new Map();
+  for (const row of rows) {
+    const pack = typeof row?.pack === 'string' ? row.pack : null;
+    if (pack === null) continue;
+    by.set(pack, (by.get(pack) ?? 0) + 1);
+  }
+  return by;
 }
 
 /**

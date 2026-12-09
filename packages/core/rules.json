@@ -543,7 +543,7 @@
       "gate": "ready",
       "since": "0.4.0",
       "hardens": "0.5.0",
-      "why": "the probe set did not RUN in this run, which is a different claim from the probe COUNT this rule used to check. A note first because a repository whose `ready.steps` has no `gate-probes` lane gets READY today \u2014 docs/adoption.md puts the probe set inside `verify` in month 2, so every adopter in weeks 1-4 is that repository. `rules: { harden: ['RD02'] }` makes it disqualify every gate lane now"
+      "why": "the probe set did not RUN in this run, which is a different claim from the probe COUNT this rule used to check. A note first because a repository whose `ready.steps` has no `gate-probes` lane gets READY today \u2014 docs/adoption.md puts the probe set inside `verify` in month 2, so every adopter in weeks 1-4 is that repository. `rules: { harden: ['RD02'] }` makes it disqualify every gate lane now EXTENDED 2026-12-09: the same claim is measured PER GATE from the lane's own `--json`, so a lane that ran NARROWED (`--gate`, `--probe`) disqualifies the gates it skipped instead of crediting them with the probes in the tree. Not a new code: the sentence above already said it, and a narrowed lane did not run for those gates."
     },
     {
       "code": "RD03",

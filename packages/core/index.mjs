@@ -100,5 +100,5 @@ export { checkServices, undeclaredServices, parseUrl, describe } from './src/db-
 export { EXIT, say } from './src/exit.mjs';
 export {
   ORDER, QUICK, NEEDS_BASE, DEFAULT_ABSENT, UNDECIDED_PINNED,
-  plan, stepVerdict, applyLedger, probeLaneRan,
+  plan, stepVerdict, applyLedger, probeLaneRan, probesAsked,
 } from './src/umbrella.mjs';

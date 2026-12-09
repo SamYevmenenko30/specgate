@@ -80,7 +80,7 @@ specgate ready          — 32 probes; one command, one block, and a
                           nor a pass
 specgate ready-history  — the recorded runs, and what differs between them
 specgate lights         — the lane table, running nothing
-specgate gate-probes    — the gate that checks the others — 760 probes, one
+specgate gate-probes    — the gate that checks the others — 763 probes, one
                           addressable pack per gate and `--probe <id>` for one
                           probe by name. An id nobody matches is CANNOT RUN,
                           and a narrowed run says how many of the set it ran
