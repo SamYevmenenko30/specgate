@@ -61,7 +61,7 @@ specgate gate-change    — 17 probes; the branch that edits the gates
 specgate test-guard     — 23 probes; all four shapes of bending a test
                           (modified, added-then-bent, deleted, renamed+edited)
                           and the committed `.only` that is not a diff at all
-specgate red-check      — 46 probes; every added test file must fail at
+specgate red-check      — 47 probes; every added test file must fail at
                           the merge base, one at a time, in a worktree of its
                           own — and every case added to a file that already
                           existed, one case at a time, by name. Every verdict
@@ -80,7 +80,7 @@ specgate ready          — 35 probes; one command, one block, and a
                           nor a pass
 specgate ready-history  — the recorded runs, and what differs between them
 specgate lights         — the lane table, running nothing
-specgate gate-probes    — the gate that checks the others — 771 probes, one
+specgate gate-probes    — the gate that checks the others — 772 probes, one
                           addressable pack per gate and `--probe <id>` for one
                           probe by name. An id nobody matches is CANNOT RUN,
                           and a narrowed run says how many of the set it ran

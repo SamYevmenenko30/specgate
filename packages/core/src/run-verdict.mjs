@@ -229,7 +229,23 @@ export function classifyRun(run, rc) {
   if (other && !assertion) {
     return { verdict: 'crash-red', cause: 'crash', why: `${other} — the run never reached an assertion` };
   }
-  if (assertion) return { verdict: 'assertion-red', cause: 'assertion', why: assertion };
+  // THE MESSAGE, NOT JUST THE CLASS. `assertion-red` is the strongest verdict
+  // this framework produces — the one that licenses a whole phase — and its
+  // `why` was the bare word `AssertionError`. Measured on 2026-12-09 across the
+  // four committed fixtures (node --test TAP, vitest's JSON report, junit XML,
+  // a vitest console run): all four classified correctly and all four said
+  // `AssertionError` and nothing else, while three of them carried
+  // *expected 4 to be 5* in the output the classifier had just read.
+  //
+  // It matters for the question this framework cannot answer by machine. W1 and
+  // W4 both end with a human reading whether a test's redness is ABOUT the
+  // statement it cites, and `assertion-red  assertion  file.spec.ts` with one
+  // word under it gives that reader nothing to judge. The same string is what
+  // `mutants` prints for a caught mutant and what a wave prints for a hidden
+  // twin that failed.
+  if (assertion) {
+    return { verdict: 'assertion-red', cause: 'assertion', why: assertionWhy(assertion, out, report) };
+  }
   return {
     verdict: 'cannot verify',
     cause: 'unreadable',
@@ -244,6 +260,87 @@ export function classifyRun(run, rc) {
           + `${report.counts.tests}, so the cases RAN and the cause is what is missing. Add the `
           + "runner's own spelling to redCheck.assertionClasses or redCheck.hardCrash"),
   };
+}
+
+/**
+ * What the failing assertion actually said, in one line, or the bare class when
+ * the output does not carry it.
+ *
+ * THREE SOURCES, and every JavaScript runner this repository has a fixture for
+ * is in one of them. They are asked in order of how much the run itself
+ * structured the answer:
+ *
+ *  1. the REPORT's own failure message (vitest's and jest's `--json`, junit's
+ *     `message` attribute) — the one place a message arrives already separated
+ *     from the stack;
+ *  2. the console line `AssertionError: expected 4 to be 5`, which is where the
+ *     class was matched in the first place, so the tail is on that same line;
+ *  3. TAP's `error: |-` block, because `node --test` puts the class on a
+ *     `name:` line and the message several lines above it — the TAP reader
+ *     records `message: null`, and widening it instead would change what
+ *     `errorClasses` sees in a report and with it the classification of runs
+ *     this is not about.
+ *
+ * ONE LINE and clipped, because a jest message is a whole diff: this string
+ * sits in a gate's output next to a verdict, and a verdict that scrolls is a
+ * verdict nobody reads.
+ */
+/** Not exported: `core/index.mjs` names what it re-exports, and a public
+ *  surface with no importer is a promise nobody asked for. */
+function assertionWhy(cls, out, report = null) {
+  const clip = (s) => {
+    const one = String(s).replace(/\s+/g, ' ').trim();
+    if (one === '') return null;
+    return one.length > 160 ? `${one.slice(0, 157)}…` : one;
+  };
+  // THE FIRST LINE of a report's message, because the rest is the stack: a
+  // vitest report writes `expected 4 to be 5 // Object.is equality\n    at
+  // sum.test.mjs:4:51\n    at file:///…/node_modules/.pnpm/vitest@5.1.1…`, and
+  // clipping that at 160 characters spends the whole budget on a path.
+  const head = (s) => clip(String(s).split('\n')[0]);
+  const withClass = (msg) => (msg === null
+    ? cls
+    : (msg.startsWith(cls) ? msg : `${cls}: ${msg}`));
+  const fromReport = (report?.cases ?? [])
+    .filter((c) => c.status === 'fail')
+    .map((c) => head(c.message ?? ''))
+    .find((m) => m !== null) ?? null;
+  if (fromReport !== null) return withClass(fromReport);
+  const line = new RegExp(`^[\\s#]*(?:FAIL\\s+)?${cls}\\s*:\\s*(.+)$`, 'm').exec(String(out));
+  if (line) return withClass(head(line[1]));
+  const tap = tapError(out);
+  if (tap !== null) return withClass(clip(tap));
+  return cls;
+}
+
+/**
+ * TAP's `error:` diagnostic — the whole block, which is more than its first
+ * line: `node --test` writes *Expected values to be strictly equal:*, a blank
+ * line, then *4 !== 5*, and the first line alone is the half with no numbers in
+ * it. Read by INDENTATION, which is what a YAML block scalar means, after a
+ * regex with `(?=…|$)` and the `m` flag quietly stopped at the first
+ * end-of-line and returned exactly that useless half.
+ */
+function tapError(out) {
+  const lines = String(out).split('\n');
+  for (let i = 0; i < lines.length; i += 1) {
+    const open = /^(\s*)error:\s*(.*)$/.exec(lines[i]);
+    if (open === null) continue;
+    const [, indent, rest] = open;
+    if (!/^\|-?\s*$/.test(rest)) {
+      const inline = /^'((?:[^'\\]|\\.)*)'\s*$/.exec(rest);
+      return inline ? inline[1].replace(/\\(.)/g, '$1') : (rest === '' ? null : rest);
+    }
+    const body = [];
+    for (let j = i + 1; j < lines.length; j += 1) {
+      const deeper = /^\s*$/.test(lines[j]) || /^\s*/.exec(lines[j])[0].length > indent.length;
+      if (!deeper) break;
+      body.push(lines[j]);
+    }
+    const joined = body.join(' ').trim();
+    return joined === '' ? null : joined;
+  }
+  return null;
 }
 
 /**

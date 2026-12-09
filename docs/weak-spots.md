@@ -240,6 +240,15 @@ What remains of this weak spot is what it says on the tin: a test asserting that
 a file exists still earns **assertion-red**, and a probe with a real runner
 holds that limit open. Aboutness is SG-D2's mutants.
 
+**And the verdict a reader has to judge said one word until 2026-12-09.** The
+whole remainder above rests on somebody reading whether a test's redness is
+about the statement it cites — and `assertion-red` reported its reason as
+`AssertionError`, in all four of the runner shapes this repository has fixtures
+for, while three of them carried *expected 4 to be 5* in the output the
+classifier had just read. The message is in the verdict now. It does not make
+aboutness machine-readable; it stops the one judgement this page asks of a human
+from being made over a single word.
+
 ## W5 — The test phase's own proof has defects the gate cannot see
 
 Three recorded cases where tests-from-spec produced tests that were red for the

@@ -119,6 +119,23 @@ in its entry here.
 
 ### Fixed
 
+- **`assertion-red` reported the word `AssertionError` and nothing else.** The
+  strongest verdict this framework produces — the one that licenses a whole
+  phase — had a reason of one word, while the message sat in the output the
+  classifier had just read. Measured over the four committed fixtures, which
+  are output from real runs: `node --test`'s TAP, vitest's JSON report, junit
+  XML and a vitest console run all classified correctly, and all four said
+  `AssertionError` while three of them carried *expected 4 to be 5* a few
+  characters away. It now reads the message from whichever of the three places
+  the runner put it — the report's own failure message, the console line where
+  the class was matched, or TAP's `error:` block — clipped to one line, with
+  the bare class kept when the output genuinely carries nothing else.
+
+  It matters where this framework cannot help: W1 and W4 both end with a human
+  reading whether a test's redness is ABOUT the statement it cites, and
+  `assertion-red  assertion  file.spec.ts` with one word under it gives that
+  reader nothing to judge. The same string is what `mutants` prints for a
+  caught mutant and what a wave prints for a hidden twin that failed.
 - **A withheld run printed one line and threw away its own block.** `ready`
   returned early on any `EXIT.CANNOT_RUN`, which is right when nothing RAN — a
   config it cannot read — and wrong for a run that completed and was then

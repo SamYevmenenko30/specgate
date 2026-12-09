@@ -1046,6 +1046,71 @@ export const perCaseProbes = [
       } finally { s.cleanup(); }
     },
   },
+  {
+    id: 'a-crash-red-case-is-not-a-silent-pass',
+    name: 'RC10: the case lane asks what the file lane asks, and it never did',
+    run() {
+      // MEASURED on 2026-12-09, the two doors side by side with one test:
+      // added as a FILE it is `✗ RC09`, exit 1; added as a CASE to a file that
+      // already existed it was `✓ crash-red`, exit 0 — under a summary line
+      // reading "1 case(s) added to an existing file FAIL WITHOUT THIS
+      // BRANCH". Moving a test into an existing file was a way around all of
+      // W4 and W5.
+      const s = symbolCaseRepo();
+      try {
+        const res = run(s);
+        assertStatus(res, 0, 'a crash-red case, RC10 still a note');
+        assertOut(res, 'RC10', 'a crash-red case says nothing by its own code');
+        assertOut(res, 'crash-red, which proves only that', 'and does not say what it proves');
+        assertOut(res, 'The module RESOLVED', 'and does not name the cause it can name');
+        assertOut(res, 'crash-red-accepted: src/total.test.mjs',
+          'and offers no way out, which is a refusal with no remedy');
+        // A note printed as `✗` is a lie about the exit code, and this gate had
+        // no note until this rule.
+        assertNotOut(res, '✗ RC10', 'a note printed as a failure');
+        assertNotOut(res, 'fail without this branch',
+          'the summary line still claims the proof it did not get');
+      } finally { s.cleanup(); }
+    },
+  },
+  {
+    id: 'harden-makes-a-crash-red-case-a-failure',
+    name: 'RC10 hardened: the same run is a finding, and the exit code says so',
+    run() {
+      const s = symbolCaseRepo({
+        config: { ...NODE_PER_CASE, rules: { harden: ['RC10'] } },
+      });
+      try {
+        const res = run(s);
+        assertStatus(res, 1, 'a crash-red case with RC10 hardened');
+        assertOut(res, '✗ RC10', 'hardened RC10 — the mark did not follow the level');
+        assertOut(res, '1 finding(s)', 'hardened RC10 — the tally counts notes as findings');
+      } finally { s.cleanup(); }
+    },
+  },
+  {
+    id: 'a-declared-crash-red-case-passes-and-is-not-RC04',
+    name: 'the way out of RC10 is not refused by RC04 one rule over',
+    run() {
+      // THE HALF THAT MAKES THE RULE USABLE. A case added to a file that
+      // already existed leaves that file MODIFIED, and `crash-red-accepted` was
+      // checked against ADDED files alone — so the only declaration the gate
+      // offers earned `RC04`, "a file this branch did not add". A refusal whose
+      // remedy another rule rejects is the defect this framework calls a false
+      // remedy, and it had never been exercised because nothing refused a case.
+      const s = symbolCaseRepo({
+        message: 'tests\n\ncrash-red-accepted: src/total.test.mjs — the export is added by this '
+          + 'branch and the module cannot be imported without it, so no assertion is reachable here',
+      });
+      try {
+        const res = run(s);
+        assertStatus(res, 0, 'a declared crash-red case');
+        assertNotOut(res, 'RC10', 'the declaration did not excuse the case');
+        assertNotOut(res, 'RC04', 'the declaration was refused by the rule that guards declarations');
+        assertOut(res, '1 crash-red', 'and the pass line does not say which verdict it got');
+      } finally { s.cleanup(); }
+    },
+  },
 ];
 
 /**
@@ -1242,68 +1307,56 @@ export const causeProbes = [
     },
   },
   {
-    id: 'a-crash-red-case-is-not-a-silent-pass',
-    name: 'RC10: the case lane asks what the file lane asks, and it never did',
+    id: 'the-strongest-verdict-carries-the-message-it-was-given',
+    name: 'assertion-red said the word `AssertionError` and nothing else, in every runner',
     run() {
-      // MEASURED on 2026-12-09, the two doors side by side with one test:
-      // added as a FILE it is `✗ RC09`, exit 1; added as a CASE to a file that
-      // already existed it was `✓ crash-red`, exit 0 — under a summary line
-      // reading "1 case(s) added to an existing file FAIL WITHOUT THIS
-      // BRANCH". Moving a test into an existing file was a way around all of
-      // W4 and W5.
-      const s = symbolCaseRepo();
-      try {
-        const res = run(s);
-        assertStatus(res, 0, 'a crash-red case, RC10 still a note');
-        assertOut(res, 'RC10', 'a crash-red case says nothing by its own code');
-        assertOut(res, 'crash-red, which proves only that', 'and does not say what it proves');
-        assertOut(res, 'The module RESOLVED', 'and does not name the cause it can name');
-        assertOut(res, 'crash-red-accepted: src/total.test.mjs',
-          'and offers no way out, which is a refusal with no remedy');
-        // A note printed as `✗` is a lie about the exit code, and this gate had
-        // no note until this rule.
-        assertNotOut(res, '✗ RC10', 'a note printed as a failure');
-        assertNotOut(res, 'fail without this branch',
-          'the summary line still claims the proof it did not get');
-      } finally { s.cleanup(); }
-    },
-  },
-  {
-    id: 'harden-makes-a-crash-red-case-a-failure',
-    name: 'RC10 hardened: the same run is a finding, and the exit code says so',
-    run() {
-      const s = symbolCaseRepo({
-        config: { ...NODE_PER_CASE, rules: { harden: ['RC10'] } },
-      });
-      try {
-        const res = run(s);
-        assertStatus(res, 1, 'a crash-red case with RC10 hardened');
-        assertOut(res, '✗ RC10', 'hardened RC10 — the mark did not follow the level');
-        assertOut(res, '1 finding(s)', 'hardened RC10 — the tally counts notes as findings');
-      } finally { s.cleanup(); }
-    },
-  },
-  {
-    id: 'a-declared-crash-red-case-passes-and-is-not-RC04',
-    name: 'the way out of RC10 is not refused by RC04 one rule over',
-    run() {
-      // THE HALF THAT MAKES THE RULE USABLE. A case added to a file that
-      // already existed leaves that file MODIFIED, and `crash-red-accepted` was
-      // checked against ADDED files alone — so the only declaration the gate
-      // offers earned `RC04`, "a file this branch did not add". A refusal whose
-      // remedy another rule rejects is the defect this framework calls a false
-      // remedy, and it had never been exercised because nothing refused a case.
-      const s = symbolCaseRepo({
-        message: 'tests\n\ncrash-red-accepted: src/total.test.mjs — the export is added by this '
-          + 'branch and the module cannot be imported without it, so no assertion is reachable here',
-      });
-      try {
-        const res = run(s);
-        assertStatus(res, 0, 'a declared crash-red case');
-        assertNotOut(res, 'RC10', 'the declaration did not excuse the case');
-        assertNotOut(res, 'RC04', 'the declaration was refused by the rule that guards declarations');
-        assertOut(res, '1 crash-red', 'and the pass line does not say which verdict it got');
-      } finally { s.cleanup(); }
+      // MEASURED on 2026-12-09 over the four committed fixtures, which are
+      // output from real runs: all four classified correctly, and all four
+      // reported `why: "AssertionError"` while three of them carried
+      // *expected 4 to be 5* in the text the classifier had just read. This is
+      // the verdict that licenses a whole phase, and the one thing a reviewer
+      // needs to judge whether a test's redness is ABOUT the statement it
+      // cites — W1 and W4 both end with that reading — was in scope and
+      // discarded.
+      const fixture = (name) => readFileSync(join(HERE, 'fixtures', name), 'utf8');
+      const rc = DEFAULTS.redCheck;
+      const WANT = [
+        ['tap.txt', '4 !== 5', 'node --test writes the message in a TAP `error:` block, several '
+          + 'lines above the `name:` line the class comes from'],
+        ['vitest-json.json', 'expected 4 to be 5', "the report's own failureMessages"],
+        ['junit.xml', 'expected 4 to be 5', "junit's `message` attribute"],
+      ];
+      for (const [name, needle, where] of WANT) {
+        const got = classifyRun({ status: 1, out: fixture(name) }, rc);
+        if (got.verdict !== 'assertion-red') {
+          throw new ProbeFailure(`${name}: expected assertion-red, got ${got.verdict} (${got.why})`);
+        }
+        if (!got.why.includes(needle)) {
+          throw new ProbeFailure(
+            `${name}: the verdict's reason is "${got.why}" and does not carry what the assertion `
+            + `said. It is there — ${where} — and this gate's strongest verdict is the one place a `
+            + 'reader needs it',
+          );
+        }
+        if (got.why === 'AssertionError') {
+          throw new ProbeFailure(`${name}: the reason is the bare class, which is the defect`);
+        }
+      }
+      // AND THE CONSOLE SHAPE, where the class and the message share one line.
+      const console = classifyRun({
+        status: 1,
+        out: 'FAIL  src/sum.test.mjs > sum > S2 adds\n'
+          + 'AssertionError: expected 4 to be 5 // Object.is equality\n'
+          + ' at src/sum.test.mjs:4:51\n Test Files  1 failed\n',
+      }, rc);
+      if (!console.why.includes('expected 4 to be 5')) {
+        throw new ProbeFailure(`a console run's reason is "${console.why}"`);
+      }
+      // A message with no class in front of it still gets one, and a message
+      // that already starts with the class is not given a second copy.
+      if ((console.why.match(/AssertionError/g) ?? []).length !== 1) {
+        throw new ProbeFailure(`the class is repeated: "${console.why}"`);
+      }
     },
   },
 ];

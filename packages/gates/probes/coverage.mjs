@@ -566,7 +566,10 @@ export const probes = [
       // in the changelog and in weak-spots.md that record a transition. Those
       // are records of a run, and a record that moves is a record destroyed.
       const total = groups.reduce((n, g) => n + (g.probes ?? []).length, 0);
-      for (const [what, re] of [['the parenthetical by the cost table', /\((\d+) since/], ['the merge-point row', /the full probe set: (\d+) probes/]]) {
+      // `\\s+` and not a space: a markdown paragraph reflows, and this pin broke
+      // when `(772 since` wrapped into `(772\nsince` — a pattern that reads a
+      // number out of prose has to survive the prose being re-wrapped.
+      for (const [what, re] of [['the parenthetical by the cost table', /\((\d+)\s+since/], ['the merge-point row', /the full probe set:\s+(\d+) probes/]]) {
         const hit = ci.match(re);
         if (hit === null) {
           wrong.push(`${what} in docs/ci.md no longer states a probe total — re-worded, so fix this probe`);
