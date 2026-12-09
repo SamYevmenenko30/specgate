@@ -745,7 +745,7 @@ moves in both directions is the argument for pinning the pages that quote it
 rather than the number itself — the README sat at the FIRST entry, 14.85 across
 26, through both later steps, because nothing compared the two pages.
 
-**Measured on 2026-12-08**, once the repository had a remote: four runs, 30
+**Measured on 2026-12-09**, once the repository had a remote: five runs, 30
 jobs each, 6.68 to 7.97 runner-minutes through the Actions API. The estimate
 this paragraph tracks was 2.1 to 2.5 times that, and 9.33 of its 16.66 minutes
 was the 20 s per-job overhead nobody in the series questioned. Every probe

@@ -145,9 +145,9 @@ specgate init           — writes a config and a first spec
 
 ## What it costs in CI
 
-**Measured on this repository's own runs: 6.68 to 7.97 runner-minutes over 30
-jobs** — four runs of the full workflow, summed job by job through the GitHub
-Actions API. Every one of them was billed nothing, because the repository is
+**Measured, not estimated: 6.68 to 7.97 runner-minutes over 30 jobs** — every
+run this repository had by 2026-12-09, five of them, summed job by job through
+the GitHub Actions API. Every one was billed nothing, because the repository is
 public. Twenty-eight of those jobs are one probe pack each; the other two are
 the tree gates and the same gate pointed at the demo corpus. The gates
 themselves are 2.8 s of the total: all the rest is proving they still work.
