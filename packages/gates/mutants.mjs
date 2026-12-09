@@ -235,10 +235,26 @@ export async function mutants({
 
       const subjects = subjectsOf(item.cited, config, mu);
       if (subjects.length === 0) {
-        results.push({ ...item, state: 'no-subject', mutants: [], why: 'the citing test imports '
-          + 'no implementation file this gate could find. Relative imports are followed '
-          + `${mu.hops} hop(s); a test that reaches its subject through a package name or a `
-          + 'container needs `mutants.subjects` to name where the code lives' });
+        // WAS THE SETTING THE REASON? `mutants.subjects` is a FILTER over what
+        // following the relative imports found, so when it is set it can be the
+        // whole cause of an empty result — and the gate used to answer that
+        // case by recommending the same setting. Asked by following again with
+        // the filter off, through `subjectsFor` and not `subjectsOf`, because
+        // the memo is keyed on the citing files alone.
+        const without = mu.subjects.length === 0
+          ? [] : subjectsFor(item.cited, config, { ...mu, subjects: [] });
+        results.push({ ...item, state: 'no-subject', mutants: [], why: without.length > 0
+          ? '`mutants.subjects` is why: with the setting ignored, following this test\'s relative '
+            + `imports reaches ${without.slice(0, 3).map((s) => s.path).join(', ')}`
+            + `${without.length > 3 ? ` and ${without.length - 3} more` : ''}, and `
+            + `\`${mu.subjects.join('`, `')}\` matches none of them. The setting NARROWS what `
+            + 'following found — it cannot add a file'
+          : 'the citing test imports no implementation file this gate could find. Relative '
+            + `imports are followed ${mu.hops} hop(s), and a test that reaches its subject `
+            + 'through a package name or a container cannot be followed at all.\n'
+            + '           There is no setting that adds one: `mutants.subjects` only narrows what '
+            + 'following found. What helps is a relative import from the citing test, or a higher '
+            + '`mutants.hops` when the subject is further away than that' });
         continue;
       }
 
@@ -451,8 +467,20 @@ function citationIndex(tests, inv, tc) {
  * Textual and shallow on purpose: a resolver would need the repository's module
  * configuration, and a test that reaches its subject through a package name or
  * a dependency-injection container cannot be followed at all. That case is
- * reported (`no-subject`) rather than guessed at, and `mutants.subjects` is the
- * way to say where the code lives.
+ * reported (`no-subject`) rather than guessed at.
+ *
+ * `mutants.subjects` IS A FILTER, not a source. It is a glob matcher applied to
+ * the targets following already reached, so it can only subtract — and this
+ * comment said the opposite for as long as the gate's own `no-subject` message
+ * did. Measured on 2026-12-09, on a repository whose statement was cited by a
+ * test that imports nothing: `mutants.subjects: ['src/**']`, with `src/pay.mjs`
+ * sitting right there, left the verdict byte-identical. With `['nothing/**']`
+ * on a test that DOES import its subject relatively, one measurable statement
+ * became zero. That is the whole of what the knob does, in both directions.
+ *
+ * Which is why nothing here resolves a declared path into a subject: picking
+ * one of the declared files for a statement would be guessing which the test
+ * is about, and this gate reports that case instead of guessing.
  */
 /** Describing the mutants of one file for one set of classes is pure, and
  *  statements share both: without this memo the region scan and every

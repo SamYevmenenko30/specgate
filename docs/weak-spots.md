@@ -77,6 +77,16 @@ by anything, and that is half the corpus. Neither this gate nor any other
 proves a test asserts the behaviour it names when the behaviour cannot be
 expressed as a defect class — the limit has moved rather than gone.
 
+**And until 2026-12-09 the RUN did not say so.** A gate whose every statement
+landed outside the catalogue printed `✓ N statement(s), 0 mutant(s)`, so the
+limit this page records was invisible in the one place a reader meets it. It is
+`MU05` now: the claim, the reasons with a count each, and `!` rather than a
+tick — a note until 0.5.0, because `RL10` refuses a new refusal on a gate that
+has already shipped. The same day took the opposite claim out of the gate's own
+`no-subject` message, which recommended `mutants.subjects` to a reader who had
+no subject. The sentence above has been right about that knob for longer than
+the gate was.
+
 **One family was outside the catalogue by construction, and is in it since
 2026-12-02** (SG-D9): *does the output depend on this
 input at all?* The first five kinds all mutate a mechanism — an `ORDER BY`, a

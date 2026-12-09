@@ -820,6 +820,36 @@ export const probes = [
         const res = runGate(s.dir, GATE);
         assertStatus(res, OK, 'no-subject');
         assertOut(res, 'no implementation file', 'no-subject — the reason was not named');
+        // AND THE REMEDY IT NAMES HAS TO BE ONE THAT WORKS. This probe asserted
+        // the string `mutants.subjects` for as long as the gate recommended it
+        // here, and the setting is a filter over what following found: measured
+        // on 2026-12-09, setting it to `src/**` with `src/pay.mjs` in the tree
+        // left this verdict byte-identical.
+        assertOut(res, 'only narrows what following found',
+          'no-subject — the remedy named is the one that cannot work');
+        assertNotOut(res, 'needs `mutants.subjects` to name where the code lives',
+          'no-subject — the false remedy is back');
+      } finally { s.cleanup(); }
+    },
+  },
+  {
+    id: 'the-subjects-knob-says-when-it-is-the-reason',
+    name: 'a filter that emptied the result names itself and the file it excluded',
+    run() {
+      // The other direction of the same measurement: this test DOES import its
+      // subject relatively, and `mutants.subjects` takes it away. Silent
+      // narrowing to zero is what `RC04` refuses one gate over — "a declaration
+      // that quietly matches nothing is worse than none".
+      const s = repo({ test: TEST_RELEVANT, config: { mutants: { subjects: ['nothing/**'] } } });
+      try {
+        const res = runGate(s.dir, GATE);
+        assertStatus(res, OK, 'the-subjects-knob-says-when-it-is-the-reason');
+        assertOut(res, '`mutants.subjects` is why',
+          'the-subjects-knob — the setting is the cause and the gate does not say so');
+        assertOut(res, 'src/pay.mjs',
+          'the-subjects-knob — the file the filter excluded is not named');
+        assertOut(res, 'it cannot add a file',
+          'the-subjects-knob — what the setting does is not stated');
       } finally { s.cleanup(); }
     },
   },

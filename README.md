@@ -80,7 +80,7 @@ specgate ready          — 35 probes; one command, one block, and a
                           nor a pass
 specgate ready-history  — the recorded runs, and what differs between them
 specgate lights         — the lane table, running nothing
-specgate gate-probes    — the gate that checks the others — 767 probes, one
+specgate gate-probes    — the gate that checks the others — 768 probes, one
                           addressable pack per gate and `--probe <id>` for one
                           probe by name. An id nobody matches is CANNOT RUN,
                           and a narrowed run says how many of the set it ran
@@ -88,7 +88,7 @@ specgate arch-check     — 32 probes; the tree agrees with the module
                           model — undeclared couplings, stale passports, cycles,
                           and a layer that should know no module. Two sources,
                           and the passport wins
-specgate mutants        — 34 probes; does the test that cites S4 NOTICE
+specgate mutants        — 35 probes; does the test that cites S4 NOTICE
                           the defect? Six defect kinds read from the
                           statement's own words, one planted at a time in a
                           throwaway worktree, judged by whether THAT test

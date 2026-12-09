@@ -613,10 +613,16 @@ export const DEFAULTS = {
    *  no corpus carries a kind in the grammar. The report always names the word
    *  it matched, so a mis-classification is visible rather than silent.
    *
-   *  `subjects` says where the implementation lives, for the case this gate
-   *  cannot follow: a test that reaches its subject through a package name or
-   *  a container. Empty means "follow the relative imports and take whatever
-   *  the test-file classifier does not call a test".
+   *  `subjects` NARROWS the files following the relative imports reached — a
+   *  glob matcher applied to them, nothing more. Empty means "take whatever
+   *  the test-file classifier does not call a test". It cannot ADD a file, and
+   *  this comment said it could: measured on 2026-12-09, a statement whose
+   *  citing test imports nothing was unmeasurable with `subjects: ['src/**']`
+   *  and `src/pay.mjs` right there, byte for byte the same verdict — while
+   *  `['nothing/**']` turned a measurable statement into an unmeasurable one.
+   *  A test that reaches its subject through a package name or a container is
+   *  reported as `no-subject`, because choosing one of these globs' files for
+   *  it would be a guess about what the test is about.
    *
    *  `failOnSurvivor` is false, which is the card's third bullet: a statement
    *  whose mutants nobody catches is REPORTED, not failed, until a repository
