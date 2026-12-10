@@ -6,6 +6,10 @@ it says so.
 
 A proposal like this one with no page like this one is selling something.
 
+Its sibling is [comparison.md](comparison.md): which of these mechanisms
+somebody else shipped first, by name and with a date. This page is what the
+gates do not catch; that one is what about them is not ours.
+
 **Most of these are blind spots — what the gates do not see. Two are not.** W7
 (the prose audit is not deterministic) and W11 (the green bar is flaky) are
 about whether what the gates DO see can be believed, and they discount every

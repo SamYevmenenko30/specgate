@@ -5,6 +5,14 @@ judge them, and a probe set that proves the gates still work.
 
 Zero dependencies, any package manager, Node 18+.
 
+**Most of the mechanisms here, somebody shipped first.**
+[docs/comparison.md](docs/comparison.md) names them, with dates, and it is
+longer than the list of what is left. What is left is one boundary drawn in
+four places: a refusal at EVERY unit rather than at one, could-not-verify kept
+as a third outcome instead of being rounded towards a pass, and every
+weakening recorded as a numbered code with a declaration instead of a silent
+discard.
+
 ## What it is for
 
 An agent writes code that passes. What a reviewer cannot see in the diff is
@@ -241,6 +249,7 @@ against. Dispatch itself stays unmeasured, which is
 | what each gate asks, and what it needs from your repo | [docs/gates.md](docs/gates.md) |
 | how to adopt it, step by step | [docs/adoption.md](docs/adoption.md) |
 | what this does **not** do yet, ranked | [docs/weak-spots.md](docs/weak-spots.md) |
+| which of these mechanisms somebody else shipped first | [docs/comparison.md](docs/comparison.md) |
 | how a stack plugs in | [docs/adapters.md](docs/adapters.md) |
 | how it runs in CI, and what it costs | [docs/ci.md](docs/ci.md) |
 | what a version promises, and what an upgrade costs you | [docs/releasing.md](docs/releasing.md) · [CHANGELOG.md](CHANGELOG.md) |
