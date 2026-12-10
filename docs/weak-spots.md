@@ -560,7 +560,35 @@ point of the card:
 | one wave on a real product fork | **assembled, not run** (2026-12-03): a host, a spec with two forked statements, two public checks red at the base, two hidden twins, the map, the sheet and both control patches — `checks` ok, `controls` **3 of 3**, `plan` $8 of an $8 cap, on a local branch of the host (the private measurements). What is left is `dig`, which needs the month's ceiling in a committed config and an operator's say-so |
 
 So the convergence metric is still unvalidated on a real disagreement, and this
-weak spot stays open until somebody spends the money. What changed is that
+weak spot stays open until somebody spends the money.
+
+**And on 2026-12-11 the SUPPLY was measured, which reframes the card.** A
+back-test over corpus A, pre-registered before the sample was read: of its 287
+specs, **22 gained statements after the spec was first approvable** (+313 in
+all), and six of those also gained answered questions — the existing gate
+surfacing the uncertainty and a person settling it. The other sixteen grew from
+scope, a wrong premise, a product audit, a translators' pass, or another
+ticket's work landing. Counting those 22 together with the 15 most recent rows
+of that corpus's debt ledger, **3 of 37 evidenced items were forks** — two
+defensible implementations, both satisfying every stated criterion — which is
+**0.081**, under the 0.10 the pre-registration set as "do not build a
+generator".
+
+The sharper half is the SHAPE. Of that corpus's 40 architecture decision
+records, exactly **3** carry a superseded status and all three are one
+argument, held three times. So in about five months, one architecture decision
+was made and reversed — and a wave cannot dig it: a wave's unit is one
+statement in one spec whose check is already red at the base, and that fork
+spanned dozens of specs with no base-commit check that discriminates its
+branches. **Zero specs in that corpus declare a fork and no wave map exists in
+any of the three corpora**, and this is why: not that nobody writes them down,
+but that the decisions this mechanism is good at arrive about once, and get
+recorded as a decision record instead.
+
+That does not close this weak spot — the metric is still unvalidated. It
+changes what would validate it, from "spend the money" to "find one
+statement-level fork worth digging", and nothing measured so far says the
+second is easier than the first. What changed is that
 the pre-registration is checked rather than asserted, and the four numbers a
 wave reports now come with it.
 
