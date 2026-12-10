@@ -26,7 +26,7 @@
  * failed. One class at a time, so the report names a defect rather than a
  * percentage.
  *
- * ── The five kinds, and where they come from ──────────────────────────────
+ * ── The six kinds, and where they come from ───────────────────────────────
  *
  * A statement carries no kind in any of the four measured corpora: the format
  * is `- **S4 — text**` and nothing more. Adding a field to the grammar would

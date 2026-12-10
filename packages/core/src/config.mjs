@@ -82,8 +82,14 @@ export const DEFAULTS = {
   idScope: 'per-spec',
   /** Refuse a spec whose statement numbering has holes. */
   refuseGaps: true,
-  /** Refuse a spec with an unanswered question, unless every statement that
-   *  depends on it is mapped `blocked: Qn`. */
+  /** Refuse a spec with an unanswered question (`SG13`) unless AT LEAST ONE
+   *  acceptance criterion declares itself `blocked: Qn` — then the question is
+   *  a note (`SG12`) and the spec is approvable while those criteria are not.
+   *  This comment said "every statement that depends on it" and the gate does
+   *  neither half of that: `claimedBlocks` is a SET built from the acceptance
+   *  map, so the test is set membership, and it is criteria rather than
+   *  statements. Found 2026-12-11 while writing docs/comparison.md, which
+   *  rests on this rule being what the code does. */
   blockOnUnansweredQuestions: true,
   /** Require every acceptance criterion to name a statement or declare itself
    *  blocked. */
