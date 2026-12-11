@@ -474,6 +474,37 @@
       "hardens": "0.4.0"
     },
     {
+      "code": "PL01",
+      "gate": "plan",
+      "since": "0.4.0",
+      "hardens": "0.4.0"
+    },
+    {
+      "code": "PL02",
+      "gate": "plan",
+      "since": "0.4.0",
+      "hardens": "0.4.0"
+    },
+    {
+      "code": "PL03",
+      "gate": "plan",
+      "since": "0.4.0",
+      "hardens": "0.4.0"
+    },
+    {
+      "code": "PL04",
+      "gate": "plan",
+      "since": "0.4.0",
+      "hardens": "0.4.0"
+    },
+    {
+      "code": "PL05",
+      "gate": "plan",
+      "since": "0.4.0",
+      "hardens": null,
+      "why": "a module already owes an open ledger row in the area a change touches \u2014 a decision somebody already took, printed so the same thing is not decided twice in two directions. It is not scheduled to harden: a gate that failed for debt would be refusing the ledger's whole purpose"
+    },
+    {
       "code": "RC00",
       "gate": "red-check",
       "since": "0.3.0",

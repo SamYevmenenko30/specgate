@@ -1222,6 +1222,46 @@
         }
       }
     },
+    "plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "decisionsDir": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "debtDir": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "supersededMarkers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "openMarkers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "recordIdPattern": {
+          "type": "string",
+          "default": "^([A-Za-z]+-\\d+)"
+        },
+        "minNameLength": {
+          "type": "integer",
+          "default": 4
+        }
+      }
+    },
     "rules": {
       "type": "object",
       "additionalProperties": false,

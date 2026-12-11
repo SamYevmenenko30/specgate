@@ -47,6 +47,13 @@ export const ORDER = [
  *                gate here means raising it. Either way somebody writes a line.
  */
 export const DEFAULT_ABSENT = {
+  plan: {
+    kind: 'cannot',
+    why: 'needs the paths a change will touch — given on the command line, or `--touched` on a '
+      + 'branch — and two directories a repository must point it at: `plan.decisionsDir` and '
+      + '`plan.debtDir` are null by default, so a default lane would print a module\'s declared '
+      + 'dependencies and nothing else, which is the half an author already knows.',
+  },
   'review-present': {
     kind: 'cannot',
     why: "it reads a pull request's comments and writes a commit status, so it needs"

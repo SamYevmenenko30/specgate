@@ -68,6 +68,7 @@ jobs:
           - arch-check
           - merge-check
           - mutants
+          - plan
           - audit-present
           - citations
           # The slowest pack by a long way: it clones a scratch repository

@@ -189,5 +189,5 @@ proven **by hand**, and the three reds were one `symbol` crash-red and two
 timeouts rather than assertions. The vocabulary names the gap; nothing enforces
 it. Card SG-E2 carries the ledger.
 
-Everything else — the three phases, the fourteen gates, and the probes that keep
+Everything else — the three phases, the fifteen gates, and the probes that keep
 the gates honest — is machine work, and this repository is that machine.

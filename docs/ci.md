@@ -97,7 +97,7 @@ probes average 0.6 s — which is the other reason `gate-probes --json` carries
 per-probe timings now.
 
 What to read instead is the per-group cost. Re-measured 2026-12-01 on the whole
-set — **715 probes, 366.0 s of probe time**, at a load average of 5.6 (772
+set — **715 probes, 366.0 s of probe time**, at a load average of 5.6 (783
 since then; the per-group split below is not re-timed) — with every number
 taken from `gate-probes --json`, which carries a per-probe time for exactly
 this reason.
@@ -110,7 +110,9 @@ makes a gate absent from the default set say why; the three that refuse a
 mutation run which planted nothing; the one that holds `mutants.subjects` to
 what it actually does; the three that ask of a crash-red CASE what this
 framework has always asked of a crash-red file; and the one that holds
-`assertion-red` to carrying the message it was given.
+`assertion-red` to carrying the message it was given; and the eleven of the
+`plan` pack, three of which are output defects that gate had the first time it
+was pointed at a real corpus.
 
 Three rows of an earlier version of this table had the
 wrong probe count in them, and the version before that still said "the set is
@@ -147,7 +149,7 @@ wrong probe count in them, and the version before that still said "the set is
 | `coverage` | 0.4 s | 10 | 35 | reads this repository's own tables and workflows |
 | `test-files`, `test-cases`, `readers` | **under 50 ms** | 49 | **1** | pure functions: no process, no fixture, no git |
 
-**Thirty-two groups, twenty-eight CI jobs**, and the difference is worth knowing
+**Thirty-three groups, twenty-nine CI jobs**, and the difference is worth knowing
 before you price the matrix: `guards`, `per-case` and `causes` are red-check's
 and run in its one job, and `contract` is doctor's. Billing the matrix by group
 charged 29 checkouts against a matrix that has 26 — measured while writing
@@ -207,7 +209,7 @@ a run's wall clock is a different and much smaller number.
 |---|---|---|---|
 | the largest source repository, self-hosted | **82.8 min**, 22 jobs | **161.1 min**, 30 jobs | **10.0%** — 8.3 of the 82.8 |
 | the smallest, GitHub-hosted, public | **9.0 min**, 4 jobs | — | 20%, and the PROBE SET is 73% |
-| this repository | an estimate: **16.66 min**, 28 jobs | — | all of it |
+| this repository | an estimate: **17.06 min**, 29 jobs | — | all of it |
 
 The two real rows are from 2026-12-01. This repository's own row is not a
 measurement and moves with every recorded run: **re-run on 2026-12-03** from 72
@@ -220,7 +222,7 @@ series ([weak-spots.md](weak-spots.md), W12) until one was written.
 **Measured, 2026-12-09.** This repository now has runs of its own: five, 30
 jobs each, **6.68 to 7.97 min** summed job by job through the Actions API, so
 the row above is 2.1 to 2.5 times the lowest of them. Twenty-eight jobs of the
-20 s per-job overhead the estimate assumes come to 9.33 min on their own, more
+20 s per-job overhead the estimate assumes come to 9.67 min on their own, more
 than any real run cost in total. The row stays, labelled an estimate, because
 the probe chain is built on it and because what it got wrong is the lesson:
 [weak-spots.md](weak-spots.md), W12.
@@ -256,7 +258,7 @@ only question management will ask.
 | bucket | what belongs in it | here |
 |---|---|---|
 | **every push** (and every PR) | anything whose cost is in seconds: every gate in this framework, and the one probe per pack that proves the pack is not dead | the nine lanes that are not the probe set — **2.8 s in all** — and `--probe baseline`, 21 probes in **21.9 s** |
-| **the merge point** (push to the default branch) | anything whose cost is in minutes and whose signal is about the merged result rather than about this edit | the full probe set: 772 probes, 7.2 min of probe time, **16.66 runner-minutes** across 28 jobs |
+| **the merge point** (push to the default branch) | anything whose cost is in minutes and whose signal is about the merged result rather than about this edit | the full probe set: 783 probes, 7.2 min of probe time, **17.06 runner-minutes** across 29 jobs |
 | **on demand** | anything that spends money, or hours | `specgate wave` (an API key, in a loop), `specgate mutants` (9 027 mutants on the largest corpus), `specgate audit` (a model) |
 
 A lane declares its bucket where the lane is declared — `ready.steps[].when`,

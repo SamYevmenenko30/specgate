@@ -49,6 +49,7 @@ import { probes as costProbes } from './cost.mjs';
 import { probes as adoptionProbes } from './adoption.mjs';
 import { probes as releaseProbes } from './release-check.mjs';
 import { probes as predictionProbes } from './predictions.mjs';
+import { probes as planProbes } from './plan.mjs';
 import { probes as coverageProbes } from './coverage.mjs';
 
 const TABLE = () => [
@@ -96,6 +97,10 @@ const TABLE = () => [
   // defects came out of running both against two real model corpora, and each
   // is a case here rather than a path on one machine.
   { gate: 'arch-check', probes: archCheckProbes },
+  // The checklist gate, and three of its probes are output defects found by
+  // running it against a real corpus before it had a pack: a status printed
+  // whole, every duplicate id in the repository, one note per ledger row.
+  { gate: 'plan', probes: planProbes },
   { gate: 'merge-check', probes: mergeCheckProbes },
   { gate: 'mutants', probes: mutantProbes },
   // The prose audit (SG-D5), which neither half of this repository can run: no

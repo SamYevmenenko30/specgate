@@ -37,6 +37,7 @@ import * as waveCmd from '../../gates/wave.mjs';
 import * as costCmd from '../../gates/cost.mjs';
 import * as releaseCheckGate from '../../gates/release-check.mjs';
 import * as predictionsGate from '../../gates/predictions.mjs';
+import * as planGate from '../../gates/plan.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '../../..');
@@ -75,6 +76,8 @@ const USAGE = `specgate <command> [options]
 
   spec-gate [<file>…]   check the specs
                         --touched [--base <ref>]  only the specs this branch changed
+  plan <path>…          the constraints that already govern the area a change touches
+                        --touched [--base <ref>]  read the paths from the branch
   docs-links            every relative markdown link resolves
   board                 the board in git agrees with itself
   gate-change           a branch editing the gates has declared it
@@ -195,6 +198,7 @@ const SIMPLE = {
   citations: { mod: citationsGate, run: citationsGate.citations },
   'release-check': { mod: releaseCheckGate, run: releaseCheckGate.releaseCheck },
   predictions: { mod: predictionsGate, run: predictionsGate.predictions },
+  plan: { mod: planGate, run: planGate.plan },
   // Not a gate, and the one that costs the most to run by accident: three of
   // its phases spend money, one of them unattended in a loop. It is in
   // NOT_A_GATE and `ready` refuses it as a lane for that reason.

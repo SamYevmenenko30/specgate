@@ -976,6 +976,51 @@ export const DEFAULTS = {
   predictions: {
     paths: [],
   },
+  /** `plan` — the checklist an author is handed BEFORE the first statement.
+   *
+   *  It exists because of a measurement that killed something larger. A
+   *  back-test over the largest corpus, pre-registered before the sample was
+   *  read, asked how many of the things the pipeline missed and fixed later
+   *  were FORKS — two defensible implementations, both satisfying every stated
+   *  criterion. The answer was **3 of 37 evidenced items**, 0.081, under the
+   *  0.10 that the pre-registration set as the threshold for building a
+   *  design-time digger swarm at all; and all three had been RECORDED at the
+   *  time, as decision records or ledger rows. So noticing was never the
+   *  scarce step. What an author lacks at the moment they open a ticket is the
+   *  constraint set that already exists, in files, unread: what this module
+   *  declares it depends on, who declares it back, which decision still
+   *  governs the area, and what is already owed there.
+   *
+   *  No model is involved. Every line this gate prints is a lookup, which is
+   *  the whole difference between it and the thing it replaced.
+   *
+   *  `decisionsDir` and `debtDir` are null until a repository points them
+   *  somewhere; the modules come from `architecture.passports`, the strict
+   *  tier, because that is what declares a module in every corpus measured —
+   *  a map with no module list is a usable adoption and this gate says so
+   *  rather than reading one half of a model.
+   *
+   *  `recordIdPattern` captures a record's own id FROM ITS FILENAME. Two files
+   *  in one directory capturing the same id make every reference by that id
+   *  ambiguous, which is `PL04` — and not a hypothetical: measured on
+   *  2026-12-11, five of forty decision records in the largest corpus share a
+   *  number with another file, and thirty-one ledger ids name more than one
+   *  row. The number is handed out on a branch and collides at merge; the slug
+   *  is the identity. */
+  plan: {
+    decisionsDir: null,
+    debtDir: null,
+    /** A record whose status line matches one of these is no longer in force,
+     *  so an author told to read it would be reading a reversed decision. */
+    supersededMarkers: ['supersed', 'replaced by', 'withdrawn', 'rejected'],
+    /** A ledger row whose status line matches one of these is still owed. */
+    openMarkers: ['open'],
+    /** The id a record claims, captured from its filename. */
+    recordIdPattern: '^([A-Za-z]+-\\d+)',
+    /** A module name shorter than this is not looked for in prose: on two
+     *  corpora a three-letter name matched a word in half the records. */
+    minNameLength: 4,
+  },
   /** The rule ledger's one knob, and it only turns one way.
    *
    *  `harden` makes a rule that is still a note fail NOW, which is how a
@@ -1090,6 +1135,7 @@ export function validate(raw, file = '<config>') {
     ...DEFAULTS.architecture, ...(raw.architecture ?? {}),
     keys: { ...DEFAULTS.architecture.keys, ...(raw.architecture?.keys ?? {}) },
   };
+  merged.plan = { ...DEFAULTS.plan, ...(raw.plan ?? {}) };
   merged.reviewPresent = { ...DEFAULTS.reviewPresent, ...(raw.reviewPresent ?? {}) };
   merged.mergeCheck = { ...DEFAULTS.mergeCheck, ...(raw.mergeCheck ?? {}) };
   merged.audit = { ...DEFAULTS.audit, ...(raw.audit ?? {}) };
@@ -1118,6 +1164,7 @@ export function validate(raw, file = '<config>') {
     ['mutants', ['classes', 'subjects', 'ignore']],
     ['audit', ['prose', 'proseIgnore', 'areaFrom', 'stopWords']],
     ['architecture', ['requireFiles', 'rootAllows', 'noModuleDeps', 'publicFiles', 'mayNotReExport', 'indexFiles', 'sourceExtensions', 'ignore']],
+    ['plan', ['supersededMarkers', 'openMarkers']],
   ]) {
     for (const key of keys) {
       if (!Array.isArray(merged[section][key])) {
@@ -1378,7 +1425,7 @@ function validateTestFiles(merged, file) {
 const READY_GATES = new Set([
   'gate-probes', 'spec-gate', 'docs-links', 'board', 'gate-change', 'test-guard', 'red-check',
   'review-present', 'arch-check', 'merge-check', 'mutants', 'audit-present', 'citations',
-  'release-check', 'predictions',
+  'release-check', 'predictions', 'plan',
 ]);
 
 function validateReady(merged, file) {

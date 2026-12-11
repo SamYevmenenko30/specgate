@@ -20,6 +20,45 @@ in its entry here.
 
 ### Added
 
+- **`plan`, a new gate: the constraints that already govern the area a change
+  touches.** From the paths a change will touch — named on the command line, or
+  read from the branch with `--touched` — it prints, per module: what the
+  module's passport declares it depends on, **who declares it back**, which
+  decision records name the area and whether each still holds, and what is
+  already owed there. No model is involved; every line is a lookup, which is
+  what makes it a gate rather than a report.
+
+  It exists because a measurement refused something larger. The proposal was a
+  swarm of cheap agents at design time, enumerating N ways a task could develop
+  and checking each for problems that show up later. A back-test, pre-registered
+  before the sample was read, asked how many of the things the pipeline missed
+  and fixed later were FORKS — two defensible implementations, both satisfying
+  every stated criterion. Over the largest corpus: of 287 specs, 22 gained
+  statements after the spec was first approvable, six of those alongside
+  ANSWERED QUESTIONS, which is the existing gate working. Counting those 22 with
+  the fifteen most recent ledger rows, **3 forks of 37 evidenced items — 0.081**,
+  under the 0.10 the pre-registration had set as the threshold for building a
+  generator at all; and all three had been recorded at the time. Noticing was
+  never the scarce step. What an author lacks is the constraint set that already
+  exists, in files, unread.
+
+  Four refusals and a note, each one a defect somebody already hit. `PL02` a
+  path belonging to no module the model declares, because a checklist silent
+  about a path reads exactly like a clean one. `PL03` a record that says it was
+  superseded and names no successor. `PL04` two records claiming one id, so a
+  reference by that id cannot resolve — measured the same day: five of forty
+  decision records in that corpus share a number, thirty-one ledger ids name
+  more than one row, sixteen ticket ids name two spec files each. `PL05`, a
+  note and not scheduled to harden: an open ledger row in the area, because a
+  gate that failed for debt would be refusing the ledger's whole purpose.
+
+  Eleven probes, each check proven by deleting the mechanism it names. Three of
+  them are output defects the gate had the first time it was pointed at a real
+  corpus — a status line three amendments long printed whole, every duplicate id
+  in the repository reported for one touched file, one note per ledger row where
+  a single module owes fifty-three. It is absent from the default lane set and
+  says why: `plan.decisionsDir` and `plan.debtDir` are null until a repository
+  points them somewhere.
 - **`RC10`: a crash-red CASE is worth what a crash-red file is worth.** Measured
   with one test through both doors — a case importing a symbol the base module
   does not export. In a file the branch added: `✗ RC09`, exit 1. As a case added

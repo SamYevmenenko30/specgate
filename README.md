@@ -51,7 +51,7 @@ file, by content hash, so a push costs only the files it touched.
 
 ## The gates
 
-Sixteen of the commands below are gates. `audit` is not (it asks a model and
+Seventeen of the commands below are gates. `audit` is not (it asks a model and
 never exits 1), nor are `review-post`, `wave` and `cost` —
 [docs/gates.md](docs/gates.md) says why. `specgate gates` is the live list, and
 `specgate doctor` says which of them can answer in YOUR repository and what
@@ -88,7 +88,7 @@ specgate ready          — 35 probes; one command, one block, and a
                           nor a pass
 specgate ready-history  — the recorded runs, and what differs between them
 specgate lights         — the lane table, running nothing
-specgate gate-probes    — the gate that checks the others — 772 probes, one
+specgate gate-probes    — the gate that checks the others — 783 probes, one
                           addressable pack per gate and `--probe <id>` for one
                           probe by name. An id nobody matches is CANNOT RUN,
                           and a narrowed run says how many of the set it ran
@@ -96,6 +96,10 @@ specgate arch-check     — 32 probes; the tree agrees with the module
                           model — undeclared couplings, stale passports, cycles,
                           and a layer that should know no module. Two sources,
                           and the passport wins
+specgate plan <path>…   — 11 probes; the constraints that already govern
+                          the area a change touches: what the module declares, who
+                          declares it back, which decision still holds, and what is
+                          already owed there. No model — every line is a lookup
 specgate mutants        — 35 probes; does the test that cites S4 NOTICE
                           the defect? Six defect kinds read from the
                           statement's own words, one planted at a time in a
@@ -162,9 +166,9 @@ themselves are 2.8 s of the total: all the rest is proving they still work.
 
 Until those runs existed this page led with an estimate, 2.1 to 2.5 times the
 measurement it has now:
-**16.66 runner-minutes**, over 28 jobs — and **2.8 s of that is the gates**,
+**17.06 runner-minutes**, over 29 jobs — and **2.8 s of that is the gates**,
 built from recorded local runs plus 20 s of assumed overhead per job. Those 28
-jobs of assumed overhead are 9.33 minutes of the 16.66 on their own — more than
+jobs of assumed overhead are 9.67 minutes of the 17.06 on their own — more than
 any of the four real runs cost in total. The estimate is still derived in
 [docs/ci.md](docs/ci.md), and a probe holds the two pages to one number: a
 chain that keeps two pages from drifting apart, and that never had anything to

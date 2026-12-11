@@ -1,7 +1,7 @@
 # The gate set
 
-Sixteen questions, each answered by a script. Fourteen check the work, one
-checks the branch that is editing the other fifteen, and the last one checks
+Seventeen questions, each answered by a script. Fifteen check the work, one
+checks the branch that is editing the other sixteen, and the last one checks
 them all.
 
 Four commands in this framework are **not** gates and are not in the table:
