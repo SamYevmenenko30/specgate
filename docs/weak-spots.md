@@ -885,7 +885,7 @@ unmeasured. The first real measurement is one branch, one prediction, and
 whether it found anything the review's own findings did not — which needs a
 forge, a runner and a reviewer who is not me.
 
-## W14 — The gate that does the grooming has four ways through it
+## W14 — The gate that does the grooming had four ways through it
 
 The measurement in [grooming.md](grooming.md) found that the pipeline's
 planning value is concentrated in one refusal: **a question with no answer and
@@ -893,40 +893,104 @@ no criterion declaring what it blocks**. Of the 63 refuted claims in that
 back-test, 38 — 60% — were refuted on the ground that the pass had *already
 raised* the thing at ticket-open. That refusal is the mechanism doing it.
 
-It has four ways through, and they were **reproduced by running 0.4.0** rather
+It had four ways through, and they were **reproduced by running 0.4.0** rather
 than read out of it:
 
-| what passes | cost to the author | 0.4.0 |
-|---|---|---|
-| a question "answered" with a bare `→` and nothing after it | **one character** | exit 0, with a tick |
-| *control:* the same question with no arrow | | exit 1, the refusal fires |
-| a question open at the merge base, **deleted** at the head | one deletion | exit 0 — the refusal's subject is gone, and this gate never reads the base |
-| `blocked: Q9` where the spec defines no `Q9` | one token | exit 0 — it parses as a block, so a criterion is parked behind a question nobody can ever answer |
-| `blocked: Q1` where `Q1` is already answered | nothing | exit 0 — a criterion parked behind a settled decision |
+| what passed | cost to the author | 0.4.0 | now |
+|---|---|---|---|
+| a question "answered" with a bare `→` and nothing after it | **one character** | exit 0, with a tick | `SG21` |
+| *control:* the same question with no arrow | | exit 1, the refusal fires | unchanged |
+| a question open at the merge base, **deleted** at the head | one deletion | exit 0 — the refusal's subject is gone, and this gate never read the base | `SG24` |
+| …or the whole spec file deleted | one deletion | exit 0, *and* `✓ no spec touched on this branch` | `SG24` |
+| `blocked: Q9` where the spec defines no `Q9` | one token | exit 0 — it parses as a block, so a criterion is parked behind a question nobody can ever answer | `SG22` |
+| `blocked: Q1` where `Q1` is already answered | nothing | exit 0 — a criterion parked behind a settled decision | `SG23` |
 
 The arrow form itself is right and was measured: **291 questions** in the
 largest corpus read as unanswered without it, and every one of them had its
-answer on the same line. What is wrong is the branch of that pattern which
-accepts an arrow followed by nothing — the comment above it justifies
-`→ **10** (Igor, 2026-10-09)`, not `→`.
+answer on the same line. The arrow may also end the line with the answer
+written below it — [spec-format](../spec/spec-format.md) provides for that, and
+one corpus writes it that way. What was wrong is the branch of the pattern that
+accepted an arrow followed by nothing **and nothing under it**.
 
-**Why this ranks where it does.** Three of the four are silent: the gate prints
-a tick, so the spec reads as groomed. The first one is the worst of them,
-because the fake costs one character while the behaviour it fakes — deciding
-something and writing the decision down — is the whole of the phase.
+### The second version of each check is the one that shipped
 
-**Fix.** Four checks, and the release policy decides how they arrive: a
-tightening of a gate somebody already runs lands as a **note** at the next minor
-and becomes a refusal the minor after, so nobody's build breaks on an upgrade. A
-repository that wants them refusing today sets them in `rules.harden`.
+The release policy's own rule is that *the first release of a check is a
+measurement, not a verdict* ([releasing.md](releasing.md)). Both halves of that
+were earned here. The instrument: the real gate, run per commit on the specs
+that commit touched, over every commit of two corpora that touches a spec.
 
-- an answer with nothing in it, which is the floor under the other three
-- a question unanswered at the base and absent at the head; **cannot-run**, never
-  a pass, where no base is readable
-- a `blocked:` pointer naming a question the spec does not define
-- a criterion still blocked by a question that is answered — a permanent note,
-  because "not in this ticket" is a legitimate answer that leaves a criterion
-  correctly blocked, and no gate can read which one it is
+| round | what it reported | what was actually wrong |
+|---|---|---|
+| 1 | `SG21` × **10** over the largest corpus's history | every hit was `- **Decision:**` with the decision in a nested list under it. The check read the marker's line alone |
+| 1 | `SG22` × **1** | a criterion `blocked: Q1` where the ticket *does* ask Q1 — in a bullet the parser cannot read, which `SG14` already refuses. True of the parse, false of the document; that corpus writes 349 of its question bullets that way |
+| 2 | **0 and 0** | nothing. 158 commits and 685 spec blobs of corpus A, 20 commits of corpus B, each under its own config |
 
-**Nothing here is fixed yet.** The holes are measured, the fixtures exist, and
-the first of the four has a one-line cause.
+Round 2 added the indentation look-ahead (`contentFollows`) and made `SG22`
+defer to `SG14`. Both are probed, and both probes die when the mechanism is
+deleted — ten such mutations were run, one per mechanism, and each killed its
+probe.
+
+**`SG24`'s zero is weaker than the other three**, and the difference is the
+instrument: each snapshot is a `git archive` of one commit, so it has no history
+and the base pass cannot run inside it. Its number comes from a simulation of
+the rule — the ticket's open questions at the first parent against its question
+ids at the commit, over the same 162 commits — not from the gate. Zero there,
+too, and the gate's own behaviour is held by the fixtures instead.
+
+**The instrument was proven rather than trusted.** Zero findings is also what a
+broken harness reports: planting a bare-arrow question into a real spec of
+corpus A prints `! SG21` on its own line and counts it in the summary. The first
+attempt at that plant produced nothing, because it had replaced only the first
+line of a wrapped bullet and left the arrow in the middle of it — a bad plant,
+not a dead check.
+
+### What the measurement cannot tell you
+
+**The subject is nearly absent from these corpora.** In corpus A's committed
+history, `## Open questions` — the only section its config treats as questions —
+carries **4 questions across 685 spec blobs**. The other **2 183** live in
+`## Answered questions`, which the config deliberately does not read (reading it
+reported 57 unanswered questions in one corpus, not one of them open). With both
+sections in scope there are 174 questions open at some commit, and the four
+checks still report nothing.
+
+So these four are measured for **false positives** and not for **yield**: they
+are guards against a fake, not finders of existing mess. And the sharper version
+of the same fact belongs to the claim in [grooming.md](grooming.md): on corpus A,
+`SG13` — the refusal that back-test credits — has no subject in the committed
+history either. This measurement cannot see it refusing anything. It also cannot
+rule out that the refusal is *why* the section is empty: a question answered
+before the commit lands is exactly what a gate wired to that section would
+produce. Both readings fit, and the flattering one does not get the benefit of
+the doubt.
+
+### The fifth way, measured and not built
+
+A question whose **own text** contains an arrow reads as answered with no answer
+at all: `- **Q1 — does A → B hold?**` exits 0 today, because the pattern looks
+at the whole line rather than at what follows the question's bold span. It costs
+zero characters, which is cheaper than the one-character fake above.
+
+Measured over corpus A's history: **10 of 1 413** inline-arrow answers have the
+arrow inside the question's own span, and in all ten the question also carries a
+real answer — so none of the ten is a live bypass. It is not fixed here. The fix
+narrows `answered`, which routes those questions into `SG13`, a failure since
+0.3.0; under the release policy that is another note-first code, and it is the
+next one rather than a sixth thing bolted onto this change.
+
+### What is fixed, and how it arrives
+
+`SG21`, `SG22` and `SG24` are **notes at 0.4.0 and refusals at 0.5.0**; `SG23`
+is an advisory with no schedule, because "not in this ticket" is a legitimate
+answer that leaves a criterion correctly blocked and no gate can read which kind
+of answer it was. `rules: { harden: ['SG21'] }` refuses any of them today.
+`RL10` is what forced the schedule, as it did for `MU05` and `RD03`: a check
+added to a gate that has shipped since 0.3.0 may change what the output says,
+not what somebody's build does.
+
+`SG24` runs only where the caller asked about a branch — `--touched`, or
+`--base <ref>`. That is a decision and not an oversight: `spec-gate` is the one
+gate in this set that needs nothing but markdown and the first one a repository
+adopts, and making every run of it require git would trade that for a check only
+a branch can fail. Where a base was asked for and cannot be read, it is a note
+now and **cannot-run** from 0.5.0 — never a pass.

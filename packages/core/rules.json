@@ -844,6 +844,34 @@
       "hardens": "0.3.0"
     },
     {
+      "code": "SG21",
+      "gate": "spec-gate",
+      "since": "0.4.0",
+      "hardens": "0.5.0",
+      "why": "a question \"answered\" by a marker with nothing after it AND nothing under it \u2014 a bare arrow, or an `Answer:` and then end of line. The arrow may end the line when the answer is written beneath it, which spec-format provides for and one corpus does; the test is indentation. Measured by running 0.4.0 on 2026-12-12: it exits 0 with a tick, while the same question with no arrow at all exits 1 and `SG13` fires, so the fake costs ONE CHARACTER against the phase whose whole content is deciding something and writing it down. A note until 0.5.0 because `RL10` refused it at 0.4.0: `spec-gate` has shipped since 0.3.0 and a corpus full of bare arrows would go red on the upgrade. `rules: { harden: ['SG21'] }` refuses it today"
+    },
+    {
+      "code": "SG22",
+      "gate": "spec-gate",
+      "since": "0.4.0",
+      "hardens": "0.5.0",
+      "why": "`blocked: Q9` where the spec defines no `Q9` \u2014 a citation, and the only one nothing checked. `SG17` refuses a criterion citing a statement the spec does not define; this one parsed as blocked and passed, parking the criterion behind a question nobody can ever answer. A note until 0.5.0 for the same reason as `SG21`; `rules: { harden: ['SG22'] }` refuses it today"
+    },
+    {
+      "code": "SG23",
+      "gate": "spec-gate",
+      "since": "0.4.0",
+      "hardens": null,
+      "why": "a criterion still blocked by a question that is ANSWERED. An advisory with no schedule, and it stays one: \"not in this ticket\" is a legitimate answer that leaves a criterion correctly blocked, and no gate can read which kind of answer it was. The gate itself marks it soft, so an unreadable ledger cannot harden it either; `rules: { harden: ['SG23'] }` is there for a repository that decides a settled question may not leave a criterion parked"
+    },
+    {
+      "code": "SG24",
+      "gate": "spec-gate",
+      "since": "0.4.0",
+      "hardens": "0.5.0",
+      "why": "a question that was open at the base and is GONE at the head. `SG13` is the refusal that does the grooming \u2014 38 of 63 refuted claims in the planning back-test were refuted because the pass had already raised the thing at ticket-open \u2014 and a refusal has a subject a branch can delete. One line, and this gate never read the base. It runs only where the caller asked about a branch (`--touched` or `--base`), by TICKET rather than by file so a moved or renamed spec is a non-event. A note until 0.5.0, when an unreadable base becomes CANNOT RUN; `rules: { harden: ['SG24'] }` withholds the verdict today"
+    },
+    {
       "code": "TG00",
       "gate": "test-guard",
       "since": "0.3.0",

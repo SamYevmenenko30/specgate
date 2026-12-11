@@ -201,8 +201,19 @@ Codes are stable; probes assert on them. `SG00` is cannot-run.
 | SG17 | a criterion citing a statement its `citationScope` does not define |
 | SG18 | the same id in two specs, under `idScope: 'global-unique'` |
 | SG19 | a statement or question still carrying `TODO` / `TBD` / `FIXME` / `XXX` |
+| SG20 | a dotted id (`S42.1`): a part of a statement, which nothing can cite |
+| SG21 | a question "answered" by a marker with nothing after it and nothing under it *(note until 0.5.0)* |
+| SG22 | a criterion `blocked:` by a question the ticket does not ask *(note until 0.5.0)* |
+| SG23 | a criterion still `blocked:` by a question that is answered *(note, no schedule)* |
+| SG24 | a question open at the base and gone at the head — needs `--touched` or `--base` *(note until 0.5.0; cannot-run from 0.5.0 where no base is readable)* |
 
-Notes (`SG08`, `SG12`) are printed and counted and do **not** fail the gate.
+Notes (`SG08`, `SG12`, `SG23`) are printed and counted and do **not** fail the
+gate. `SG21`, `SG22` and `SG24` are notes at 0.4.0 under the release policy — a
+tightening of a gate that has shipped since 0.3.0 cannot redden a build on the
+upgrade (`RL10`) — and `rules: { harden: ['SG21'] }` refuses any of them today.
+The four were [measured before they shipped](weak-spots.md): zero findings
+across 158 commits of the largest corpus and 20 of the next, after two rounds
+of false positives.
 
 ## What `docs-links` and `board` enforce here
 

@@ -114,6 +114,61 @@ const ANSWER_RE = /^\s*(?:[-*]\s+)?(?:\*\*)?(?:Answer|A|Decision|Resolved)(?:\*\
 const INLINE_ANSWER_RE = /(?:→|->|⇒)(?:\s*\S|\s*$)/;
 
 /**
+ * AN ANSWER WITH NOTHING IN IT — the branch of the pattern above that accepts
+ * an arrow followed by nothing, and the same hole in the `Answer:` form: a
+ * marker with nothing after it.
+ *
+ * Both read as answered and neither records a decision. Measured by running
+ * 0.4.0 on 2026-12-12: a question "answered" with a bare `→` exits 0 with a
+ * tick, while the same question with no arrow at all exits 1 and `SG13` fires.
+ * The fake costs ONE CHARACTER, against a phase whose whole content is
+ * deciding something and writing the decision down. See docs/weak-spots.md,
+ * W14.
+ *
+ * The arrow form itself stays, because it was measured too: 291 questions in
+ * the largest corpus read as unanswered without it and every one of them had
+ * its answer on the same line. What this adds is the EMPTY case, reported as
+ * `SG21` — and `answered` is deliberately left TRUE, so the empty answer does
+ * not also raise `SG13`. `SG13` has been a failure since 0.3.0, and a parser
+ * change that routed these questions into it would redden a green build on an
+ * upgrade, which is the one thing the release policy forbids (RL10).
+ */
+const EMPTY_ARROW_RE = /(?:→|->|⇒)\s*$/;
+
+/** Nothing but markdown punctuation after the marker, ON THIS LINE. */
+function markerIsBare(line) {
+  if (EMPTY_ARROW_RE.test(line)) return true;
+  if (!ANSWER_RE.test(line)) return false;
+  return line.replace(ANSWER_RE, '').replace(/[-*_`~\s—–:]/g, '') === '';
+}
+
+/**
+ * …AND NOTHING FOLLOWS IT. A bare marker with indented content under it is an
+ * answer written in the ordinary markdown way:
+ *
+ *     - **Q2 — how much of the design is in scope?** …
+ *       - **Decision:**
+ *         - Author and Description become required.
+ *         - Description is capped at 1500, with no minimum.
+ *
+ * MEASURED, and this is the second version of the check: the first one read the
+ * marker's line alone and reported ten occurrences of exactly that shape in the
+ * largest corpus's history — every hit it produced. The rule is indentation and
+ * nothing cleverer: the first non-blank line after the marker is its content if
+ * it is indented deeper, and is the next item otherwise.
+ */
+function contentFollows(lines, i, indent) {
+  for (let j = i + 1; j < lines.length; j += 1) {
+    const text = lines[j].text;
+    if (text.trim() === '') continue;
+    return text.length - text.trimStart().length > indent;
+  }
+  return false;
+}
+
+const indentOf = (line) => line.length - line.trimStart().length;
+
+/**
  * The acceptance map is a markdown table, and its first column is the
  * criterion — which in three of the four corpora is the ticket's own PROSE
  * ("Expected: City prefilled from the LT address"), not an `AC1` label.
@@ -172,7 +227,13 @@ export function parseSpec(text, { path = '<spec>' } = {}) {
   const malformedQuestions = [];
 
   for (const section of sections) {
-    for (const { text: line, line: at } of section.bullets) {
+    for (let bi = 0; bi < section.bullets.length; bi += 1) {
+      const { text: line, line: at, indent } = section.bullets[bi];
+      // A bullet NESTED under this one is content: `logicalBullets` folds a
+      // wrapped line into the bullet's own text and starts a new bullet for an
+      // indented one, so this is the whole of "something follows" at bullet
+      // level.
+      const nested = (section.bullets[bi + 1]?.indent ?? -1) > indent;
       if (STATEMENT_NEAR_RE.test(line) && isReferenceBullet(line)) {
         referenceBullets.push({ line: at, text: line.trim(), section: section.slug });
         continue;
@@ -193,11 +254,25 @@ export function parseSpec(text, { path = '<spec>' } = {}) {
           line: at, section: section.slug,
           answered: INLINE_ANSWER_RE.test(line),
           answerForm: INLINE_ANSWER_RE.test(line) ? 'inline-arrow' : null,
+          answerEmpty: INLINE_ANSWER_RE.test(line) && markerIsBare(line) && !nested,
         });
         continue;
       }
       if (QUESTION_NEAR_RE.test(line) && !ANSWER_RE.test(line)) {
-        malformedQuestions.push({ line: at, text: line.trim(), section: section.slug });
+        // THE ID, even though the bullet does not parse. A criterion that
+        // declares `blocked: Q1` where `Q1` is asked in a bullet the parser
+        // cannot read is a spec with ONE defect — the bullet — and `SG14`
+        // already refuses it. Without the id here, `SG22` reported the same
+        // commit a second time as "Q1 is not a question this spec defines",
+        // which is true of the parse and false of the document. Measured: the
+        // one hit SG22 produced over 685 spec blobs of the largest corpus was
+        // exactly this, and the corpus writes 349 of its question bullets this
+        // way.
+        const near = /\bQ(\d+)\b/.exec(line);
+        malformedQuestions.push({
+          line: at, text: line.trim(), section: section.slug,
+          id: near === null ? null : `Q${near[1]}`,
+        });
       } else if (STATEMENT_NEAR_RE.test(line)) {
         malformedStatements.push({ line: at, text: line.trim(), section: section.slug });
       }
@@ -208,14 +283,22 @@ export function parseSpec(text, { path = '<spec>' } = {}) {
   // next question or the next section heading.
   for (const section of sections) {
     let open = null;
-    for (const { text: line, line: at } of section.lines) {
+    for (let i = 0; i < section.lines.length; i += 1) {
+      const { text: line, line: at } = section.lines[i];
       const isQuestion = questions.find((q) => q.line === at);
       if (isQuestion) { open = isQuestion; continue; }
       if (open && (ANSWER_RE.test(line) || INLINE_ANSWER_RE.test(line))) {
+        const wasAnswered = open.answered;
         open.answered = true;
         open.answerLine = at;
         open.answerForm ??= ANSWER_RE.test(line) ? 'answer-line' : 'arrow-line';
         open.answer = line.replace(ANSWER_RE, '').trim();
+        // An answer that FOLLOWS can only make a question more answered: a
+        // bullet carrying a real inline answer is not emptied by a second
+        // line, and a bullet that ended in a bare arrow is repaired by one.
+        open.answerEmpty = (!wasAnswered || open.answerEmpty)
+          && markerIsBare(line)
+          && !contentFollows(section.lines, i, indentOf(line));
         open = null;
       }
     }

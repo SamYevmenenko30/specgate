@@ -78,7 +78,7 @@ export {
   DEFAULT_SUITE_HEADS, DEFAULT_TEST_HEADS, DEFAULT_WATCH_HEADS,
 } from './src/test-cases.mjs';
 export { baseWorktree, WorktreeError } from './src/worktree.mjs';
-export { touchedPaths } from './src/git-scope.mjs';
+export { touchedPaths, mergeBaseOf, fileAtRev, pathsAtRev } from './src/git-scope.mjs';
 export { testTree, SKIP_DIRS } from './src/test-tree.mjs';
 export { blobReader, treePaths, blobIds } from './src/git-blobs.mjs';
 export {

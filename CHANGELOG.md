@@ -83,7 +83,63 @@ in its entry here.
   measurement, the seventy-five tools it concedes to first, and why every check
   that would judge an option SET dies to a one-line fake. It also reports four
   ways through the refusal that does the work, reproduced against this release —
-  [W14](docs/weak-spots.md), unfixed, the first of them costing one character.
+  [W14](docs/weak-spots.md), the first of them costing one character. All four
+  are closed in this version, as the four notes below.
+- **`SG21`, `SG22`, `SG23`, `SG24`: the four ways through the refusal that does
+  the grooming.** Each was reproduced by running this release before it was
+  closed. `SG21` a question "answered" by a marker with nothing after it and
+  nothing under it — a bare `→` exited 0 with a tick while the same question
+  with no arrow at all exited 1, so the fake cost **one character**. `SG22` a
+  criterion `blocked:` by a question the ticket does not ask, which is a
+  citation and was the only one nothing checked. `SG23` a criterion still
+  blocked by a question that is answered. `SG24` a question open at the base and
+  gone at the head — the refusal has a subject and a branch could delete it in
+  one line, or delete the whole spec file and reach `✓ no spec touched on this
+  branch`.
+
+  **The first version of two of them was wrong**, which is the release policy's
+  own rule about a new check working as intended. Run as the real gate over
+  every commit of two corpora that touches a spec: `SG21` reported ten hits on
+  the largest corpus's history and **every one** was `- **Decision:**` with the
+  decision in a nested list under it; `SG22` reported one, a criterion blocked
+  by a question that corpus *does* ask in a bullet the parser cannot read —
+  which `SG14` already refuses. With the indentation look-ahead and the
+  deferral to `SG14`: **zero findings across 158 commits and 685 spec blobs of
+  corpus A and 20 commits of corpus B**, each under its own config. Zero is also
+  what a broken harness reports, so the instrument was proven by planting a
+  bare-arrow question into a real spec and watching `! SG21` appear and be
+  counted.
+
+  Eleven probes, and ten mutations — one per mechanism, each killing its probe.
+  One of them killed a renderer defect this change introduced: a branch that
+  deletes a spec earns a finding against the base and has no spec at the head,
+  and the summary line printed `✓ no spec touched on this branch` over a
+  non-zero exit.
+
+  **Notes until 0.5.0** for `SG21`, `SG22` and `SG24`; `SG23` is an advisory
+  with no schedule at all, because "not in this ticket" is an answer that leaves
+  a criterion correctly blocked and no gate can read which kind of answer it
+  was. `RL10` forced that, as it did for `MU05` and `RD03`: `spec-gate` has
+  shipped since 0.3.0. `rules: { harden: ['SG21'] }` refuses any of them today.
+  `SG24` reads a base only where the caller asked about a branch (`--touched`,
+  or `--base <ref>`), and where a base was asked for and cannot be read it is a
+  note now and **cannot-run** from 0.5.0 — never a pass. A fifth way through is
+  measured and deliberately not built: a question whose own text contains an
+  arrow reads as answered, 10 of 1 413 in corpus A, every one of the ten
+  carrying a real answer as well.
+- **`--touched` found nothing where the specs are not at the repository root.**
+  Git has three path vocabularies and all three meet in this code: `ls-files`
+  and `ls-tree --name-only` print paths relative to the CWD, `diff --name-only`
+  prints them from the top of the tree, and `rev:path` resolves from the top
+  unless spelled `rev:./path`. With `--root` pointing at a subdirectory — which
+  is how a shared preset reaches a monorepo — the scope resolved
+  `sub/docs/specs/X.md` against `<root>/sub` and matched nothing, so every gate
+  that takes `--touched` reported *no spec touched on this branch* and passed.
+  It has been there since the function was written, and no probe saw it because
+  at the repository root the fix (`--relative`) is a no-op. **This can redden a
+  build that was green**: a repository running `--touched` under `--root` was
+  being gated on nothing and will now be gated on its branch. The probe is a
+  two-level fixture, because nothing shallower reproduces it.
 - **`RC10`: a crash-red CASE is worth what a crash-red file is worth.** Measured
   with one test through both doors — a case importing a symbol the base module
   does not export. In a file the branch added: `✗ RC09`, exit 1. As a case added

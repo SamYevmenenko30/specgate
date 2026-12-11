@@ -10,8 +10,10 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { parseLedger } from '../_core.mjs';
 import {
   BASE_SPEC, GATES, scratch, gitScratch, runGate, runGateViaSymlink, mutate, assertStatus, assertOut, assertNotOut,
+  ProbeFailure,
 } from './_harness.mjs';
 
 const OK = 0;
@@ -576,6 +578,294 @@ export const probes = [
         assertStatus(res, FAIL, 'untouched defect, corpus scope');
         assertOut(res, 'SG13', 'untouched defect, corpus scope — the corpus scope stopped seeing it');
       } finally { corpus.cleanup(); }
+    },
+  },
+  // ── W14: the four ways through the refusal that does the grooming ───────
+  // Each of these was first REPRODUCED against the shipped 0.4.0 and then
+  // closed; the fixtures are the reproductions. Every one of the four arrives
+  // as a note (RL10), so the probe asserts the MARK and the COUNT and not only
+  // the code — a note printed as `✗`, or dropped from the tally, is the shape
+  // SG-E3 found in this very renderer.
+  {
+    id: 'SG21',
+    name: 'a question "answered" by a bare arrow is a note, not a tick',
+    run() {
+      const bare = mutate(
+        BASE_SPEC,
+        '- **Q1 — is one answered question enough?**\n  - **Answer:** yes, and this line is what makes it answered.',
+        '- **Q1 — is one answered question enough?** →',
+      );
+      const s = scratch({ specs: { 'DEMO-1.md': bare } });
+      try {
+        const res = runGate(s.dir);
+        assertStatus(res, OK, 'SG21 arrives as a note');
+        assertOut(res, 'SG21', 'SG21');
+        assertOut(res, '! ', 'SG21 is marked as a note');
+        assertOut(res, '1 note(s)', 'SG21 is counted in the summary');
+      } finally { s.cleanup(); }
+      // And the control that makes the whole thing a measurement: the SAME
+      // question with no arrow at all is already a failure, and has been since
+      // 0.3.0. The fake costs one character against that.
+      const open = scratch({
+        specs: { 'DEMO-1.md': bare.replace('question enough?** →', 'question enough?**') },
+      });
+      try {
+        const res = runGate(open.dir);
+        assertStatus(res, FAIL, 'SG21 control: no arrow is SG13');
+        assertOut(res, 'SG13', 'SG21 control');
+      } finally { open.cleanup(); }
+      // `rules.harden` is the escape hatch the release policy promises. If it
+      // does nothing, the note is a note forever and the promise is prose.
+      const hard = scratch({ config: { rules: { harden: ['SG21'] } }, specs: { 'DEMO-1.md': bare } });
+      try {
+        const res = runGate(hard.dir);
+        assertStatus(res, FAIL, 'SG21 hardened');
+        assertOut(res, 'SG21', 'SG21 hardened');
+      } finally { hard.cleanup(); }
+    },
+  },
+  {
+    id: 'SG21-content-below-the-marker',
+    name: 'a bare `Decision:` with the answer indented under it is an answer',
+    run() {
+      // THE MEASURED FALSE POSITIVE. The first version of this check read the
+      // marker's line alone, and every one of the ten hits it produced over the
+      // largest corpus's history was this shape:
+      //
+      //   - **Q2 — how much of the design is in scope?** …
+      //     - **Decision:**
+      //       - Author and Description become required.
+      //
+      // A check that reports it is worse than no check: it teaches people that
+      // the gate does not understand markdown.
+      const nested = mutate(
+        BASE_SPEC,
+        '  - **Answer:** yes, and this line is what makes it answered.',
+        '  - **Decision:**\n    - yes, one is enough.\n    - and the list under the marker is the answer.',
+      );
+      const s = scratch({ config: { rules: { harden: ['SG21'] } }, specs: { 'DEMO-1.md': nested } });
+      try {
+        const res = runGate(s.dir);
+        assertStatus(res, OK, 'SG21 false positive: content below the marker');
+        assertNotOut(res, 'SG21', 'SG21 reported an answer that is written under the marker');
+        assertNotOut(res, 'SG13', 'the nested answer stopped counting as an answer at all');
+      } finally { s.cleanup(); }
+    },
+  },
+  {
+    id: 'SG22',
+    name: 'a criterion blocked by a question the spec does not define',
+    run() {
+      const spec = mutate(BASE_SPEC, '| AC2 | S2 |', '| AC2 | blocked: Q9 |');
+      const s = scratch({ specs: { 'DEMO-1.md': spec } });
+      try {
+        const res = runGate(s.dir);
+        assertStatus(res, OK, 'SG22 arrives as a note');
+        assertOut(res, 'SG22', 'SG22');
+        assertOut(res, 'Q9', 'SG22 names the question nobody can answer');
+        assertOut(res, '! ', 'SG22 is marked as a note');
+      } finally { s.cleanup(); }
+      const hard = scratch({ config: { rules: { harden: ['SG22'] } }, specs: { 'DEMO-1.md': spec } });
+      try {
+        assertStatus(runGate(hard.dir), FAIL, 'SG22 hardened');
+      } finally { hard.cleanup(); }
+    },
+  },
+  {
+    id: 'SG22-defers-to-SG14',
+    name: 'a question asked in a bullet that does not parse is SG14 only',
+    run() {
+      // ONE DEFECT, ONE FINDING. The largest corpus writes 349 of its question
+      // bullets as `- Q1: text` rather than `- **Q1 — text**`, and the single
+      // hit SG22 produced over 685 of its spec blobs was a criterion blocked by
+      // a question asked in exactly that form: true of the parse, false of the
+      // document. SG14 already refuses the bullet.
+      const s = scratch({
+        specs: {
+          'DEMO-1.md': `${mutate(BASE_SPEC, '| AC2 | S2 |', '| AC2 | blocked: Q9 |')}\n- Q9: asked, and not in the bold form\n`,
+        },
+      });
+      try {
+        const res = runGate(s.dir);
+        assertStatus(res, FAIL, 'SG22 deferral');
+        assertOut(res, 'SG14', 'SG22 deferral — the unparsed bullet was not reported');
+        assertNotOut(res, 'SG22', 'SG22 reported a question the spec does ask');
+      } finally { s.cleanup(); }
+    },
+  },
+  {
+    id: 'SG23',
+    name: 'a criterion still blocked by an answered question is a note with no schedule',
+    run() {
+      const spec = mutate(BASE_SPEC, '| AC2 | S2 |', '| AC2 | blocked: Q1 |');
+      const s = scratch({ specs: { 'DEMO-1.md': spec } });
+      try {
+        const res = runGate(s.dir);
+        assertStatus(res, OK, 'SG23');
+        assertOut(res, 'SG23', 'SG23');
+        assertOut(res, '! ', 'SG23 is marked as a note');
+      } finally { s.cleanup(); }
+      // PERMANENT, and that is a claim about the ledger rather than about this
+      // version: "not in this ticket" is a legitimate answer which leaves a
+      // criterion correctly blocked, and no gate can read which kind of answer
+      // it was. A `hardens` date here would promise a refusal nobody can honour.
+      const rules = parseLedger(readFileSync(join(GATES, '..', 'core', 'rules.json'), 'utf8'));
+      const row = rules.find((r) => r.code === 'SG23');
+      if (row === undefined || row.hardens !== null) {
+        throw new ProbeFailure(
+          `SG23 is scheduled to harden in ${row?.hardens ?? '(no row)'}. It cannot: the gate `
+          + 'cannot tell a settled question from an answer that parked the criterion on purpose.',
+        );
+      }
+    },
+  },
+  {
+    id: 'SG24',
+    name: 'a question open at the base and deleted at the head',
+    run() {
+      const openAtBase = `${mutate(BASE_SPEC, '| AC2 | S2 |', '| AC2 | blocked: Q2 |')}\n- **Q2 — who owns this decision?**\n`;
+      const fixture = { specs: { 'DEMO-1.md': openAtBase }, branch: { 'DEMO-1.md': BASE_SPEC } };
+      const s = gitScratch(fixture);
+      try {
+        const res = runGate(s.dir, 'spec-gate', ['--touched']);
+        assertStatus(res, OK, 'SG24 arrives as a note');
+        assertOut(res, 'SG24', 'SG24');
+        assertOut(res, 'Q2', 'SG24 names the question that went');
+        assertOut(res, '! ', 'SG24 is marked as a note');
+        // The SCOPE of the pass, printed. A gate that silently did not read the
+        // base is indistinguishable from one that read it and found nothing.
+        assertOut(res, 'base ', 'SG24 did not say it read a base');
+      } finally { s.cleanup(); }
+      const hard = gitScratch({ ...fixture, config: { rules: { harden: ['SG24'] } } });
+      try {
+        assertStatus(runGate(hard.dir, 'spec-gate', ['--touched']), FAIL, 'SG24 hardened');
+      } finally { hard.cleanup(); }
+      // And the control: the question ANSWERED at the head is not "gone".
+      const answered = gitScratch({
+        config: { rules: { harden: ['SG24'] } },
+        specs: { 'DEMO-1.md': openAtBase },
+        branch: {
+          'DEMO-1.md': openAtBase.replace(
+            '- **Q2 — who owns this decision?**',
+            '- **Q2 — who owns this decision?** → the owner, on 2026-12-12',
+          ),
+        },
+      });
+      try {
+        const res = runGate(answered.dir, 'spec-gate', ['--touched']);
+        assertNotOut(res, 'SG24', 'SG24 reported a question that was answered, not deleted');
+      } finally { answered.cleanup(); }
+    },
+  },
+  {
+    id: 'SG24-whole-file',
+    name: 'deleting the spec file is not a way out of deleting the question',
+    run() {
+      // The cheapest fake, and the one that decides whether this is a check at
+      // all: `touchedPaths` asks git with `--diff-filter=d`, so a branch that
+      // deletes a spec file touches no spec by this gate's reckoning and
+      // reaches "nothing to gate" with a tick.
+      const s = gitScratch({
+        config: { rules: { harden: ['SG24'] } },
+        specs: { 'DEMO-1.md': `${mutate(BASE_SPEC, '| AC2 | S2 |', '| AC2 | blocked: Q2 |')}\n- **Q2 — who owns this decision?**\n` },
+        branch: { 'DEMO-1.md': null },
+      });
+      try {
+        const res = runGate(s.dir, 'spec-gate', ['--touched']);
+        assertStatus(res, FAIL, 'SG24 whole file deleted');
+        assertOut(res, 'SG24', 'SG24 whole file deleted');
+        assertNotOut(res, 'no spec touched on this branch', 'deleting the spec read as touching nothing');
+      } finally { s.cleanup(); }
+    },
+  },
+  {
+    id: 'SG24-moved-to-a-sibling',
+    name: 'a question moved to the ticket\'s other spec has moved, not vanished',
+    run() {
+      // Eleven tickets in the largest corpus carry more than one spec file and
+      // cite across them, which is why the pass reads the TICKET. Without this
+      // the check would refuse a rename and a split, which are both ordinary.
+      const openAtBase = `${mutate(BASE_SPEC, '| AC2 | S2 |', '| AC2 | blocked: Q2 |')}\n- **Q2 — who owns this decision?**\n`;
+      const s = gitScratch({
+        config: { fileNameRule: 'id-prefix', rules: { harden: ['SG24'] } },
+        specs: { 'DEMO-1.md': openAtBase },
+        branch: { 'DEMO-1.md': BASE_SPEC, 'DEMO-1-fe.md': openAtBase },
+      });
+      try {
+        const res = runGate(s.dir, 'spec-gate', ['--touched']);
+        assertNotOut(res, 'SG24', 'SG24 refused a question that moved to the ticket\'s other spec');
+      } finally { s.cleanup(); }
+    },
+  },
+  {
+    id: 'SG24-no-base',
+    name: 'no base to read: a note now, cannot-run once it hardens — never a pass',
+    run() {
+      const s = scratch();
+      try {
+        const res = runGate(s.dir, 'spec-gate', ['--base', 'origin/main']);
+        assertStatus(res, OK, 'SG24 with no base, as a note');
+        assertOut(res, 'SG24', 'SG24 with no base said nothing at all');
+        assertOut(res, '! ', 'SG24 with no base was not marked as a note');
+      } finally { s.cleanup(); }
+      const hard = scratch({ config: { rules: { harden: ['SG24'] } } });
+      try {
+        const res = runGate(hard.dir, 'spec-gate', ['--base', 'origin/main']);
+        assertStatus(res, CANNOT_RUN, 'SG24 with no base, hardened');
+        assertOut(res, 'CANNOT RUN', 'SG24 with no base, hardened');
+        assertNotOut(res, '✓', 'SG24 with no base read as a pass');
+      } finally { hard.cleanup(); }
+    },
+  },
+  {
+    id: 'SG24-under-root',
+    name: 'the base pass works where the specs are not at the repository root',
+    run() {
+      // GIT HAS TWO PATH VOCABULARIES and they disagree exactly here:
+      // `ls-tree --name-only` prints cwd-relative paths, `rev:path` resolves
+      // from the top of the tree. With `--root` pointing at a subdirectory the
+      // first fed the second a path it could not find, `git show` failed, and
+      // the pass read it as "the base does not carry this spec" — a silent
+      // pass, which is the worst of the outcomes available. The fixture is two
+      // levels deep for that reason, and nothing shallower reproduces it.
+      const openAtBase = `${mutate(BASE_SPEC, '| AC2 | S2 |', '| AC2 | blocked: Q2 |')}\n- **Q2 — who owns this decision?**\n`;
+      const s = gitScratch({
+        config: null,
+        specs: {},
+        files: {
+          'sub/specgate.config.mjs':
+            'export default {\n'
+            + "  specsDir: 'docs/specs',\n"
+            + "  ticketPrefixes: ['DEMO'],\n"
+            + '  requireFrontMatter: [],\n'
+            + "  rules: { harden: ['SG24'] },\n"
+            + '};\n',
+          'sub/docs/specs/DEMO-1.md': openAtBase,
+        },
+        branchFiles: { 'sub/docs/specs/DEMO-1.md': BASE_SPEC },
+      });
+      try {
+        const res = runGate(s.dir, 'spec-gate', ['--config', 'sub/specgate.config.mjs', '--root', 'sub', '--touched']);
+        assertStatus(res, FAIL, 'SG24 under --root');
+        assertOut(res, 'SG24', 'SG24 under --root — the base tree was read as empty');
+      } finally { s.cleanup(); }
+    },
+  },
+  {
+    id: 'SG24-not-asked-for',
+    name: 'a corpus run makes no claim about a branch, and does not need git',
+    run() {
+      // spec-gate is the gate a repository adopts first and the only one in the
+      // set that needs nothing but markdown. The base pass does not change that:
+      // it runs when the caller asked about a branch, and a plain run of the
+      // gate outside git is still a verdict about the corpus.
+      const s = scratch();
+      try {
+        const res = runGate(s.dir);
+        assertStatus(res, OK, 'corpus run without git');
+        assertNotOut(res, 'SG24', 'a corpus run claimed something about a base');
+        assertNotOut(res, 'base ', 'a corpus run printed a base it never read');
+      } finally { s.cleanup(); }
     },
   },
   {

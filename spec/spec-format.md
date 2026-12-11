@@ -154,6 +154,27 @@ arrow (`→`, `->`, `⇒`) — followed by text on the same line, which is how t
 largest corpus does it, or ending the line with the answer written below it,
 which is how another does it.
 
+**A marker with nothing under it is not an answer** (`SG21`). The arrow may end
+the line, and the `Answer:` may be a line of its own, as long as the answer is
+written beneath it — the test is indentation: the first non-blank line after the
+marker is its content when it is indented deeper, and is the next item
+otherwise. An arrow or an `Answer:` with nothing after it and nothing under it
+read as answered through 0.4.0, and the same question with no arrow at all
+failed, so the fake cost one character. The first version of the check read the
+marker's line alone and reported every `- **Decision:**` with its decision in a
+nested list — ten of them in the largest corpus's history, all wrong.
+
+A criterion's `blocked:` pointer is a citation like any other: it must name a
+question the ticket's specs ask (`SG22`), and a question that has been answered
+no longer blocks anything the gate can verify (`SG23`, an advisory — "not in
+this ticket" is an answer that leaves a criterion correctly blocked).
+
+**A question open at the base and gone at the head is neither answered nor
+declared** (`SG24`): where the caller asked about a branch (`--touched`, or
+`--base <ref>`), the open questions of the base are read and matched by TICKET,
+so a question moved to the ticket's other spec file has moved rather than
+vanished.
+
 **Only the configured questions section is read.** One corpus numbers items
 `Q5` inside `## Assertions` and keeps a `## Answered questions` section whose
 items are answered by being there; reading every `Qn` bullet in the file

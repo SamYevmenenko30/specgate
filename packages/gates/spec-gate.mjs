@@ -25,7 +25,8 @@ import {
   duplicateStatementIds, statementGaps, SPEC_ID_RE, parseArgv, ArgvError, sectionSlugs,
   VERSION, withVersion,
   touchedPaths, ticketOf, dottedStatements,
-  ruled, verdict, hardenFrom, markOf, NOTE_LEVELS,
+  mergeBaseOf, fileAtRev, pathsAtRev,
+  ruled, verdict, hardenFrom, markOf, NOTE_LEVELS, levelOf,
 } from './_core.mjs';
 
 const NAME = 'spec-gate';
@@ -51,6 +52,18 @@ export async function specGate({
 
   if (root !== null) config = { ...config, root: resolve(cwd, root) };
   const specsDir = resolve(config.root, config.specsDir);
+  // The listing is read BEFORE the scope branch because the base pass needs it
+  // whatever the scope is: the head side of "is this question still here" is
+  // the ticket's specs, and under `--touched` the ticket's other spec file is
+  // not in scope. Guarded on the directory, which the explicit-paths branch
+  // does not require to exist.
+  const all = existsSync(specsDir)
+    ? (await readdir(specsDir))
+      .filter((f) => f.endsWith('.md'))
+      .filter((f) => !ignored(f, config.ignore))
+      .sort()
+      .map((f) => join(specsDir, f))
+    : [];
   let files;
   if (paths.length > 0) {
     files = paths.map((p) => resolve(cwd, p));
@@ -65,11 +78,6 @@ export async function specGate({
         'fix specgate.config.mjs or create the directory',
       );
     }
-    const all = (await readdir(specsDir))
-      .filter((f) => f.endsWith('.md'))
-      .filter((f) => !ignored(f, config.ignore))
-      .sort()
-      .map((f) => join(specsDir, f));
     if (touched) {
       let changed;
       try {
@@ -84,9 +92,19 @@ export async function specGate({
         // verdict; "the specs directory is empty" is a misconfiguration. The
         // two read the same if they share an exit code, and all four source
         // gates answer the first one.
+        //
+        // THE BASE PASS STILL RUNS. `touchedPaths` asks git with
+        // `--diff-filter=d`, so a branch that DELETED a spec file touched no
+        // spec by this gate's reckoning and reached this line with a tick —
+        // which is the cheapest form of the hole SG24 exists to close. Measured
+        // by running 0.4.0; see docs/weak-spots.md, W14.
+        const bare = await withBase({ config, specs: [], allHead: all, base, scopePaths: new Set() });
+        const bareGraded = ruled(bare.findings, hardenFrom(config));
         return {
-          status: EXIT.OK, findings: [], specs: 0, statements: 0,
-          scope: 'touched', tally: emptyTally(),
+          status: bare.cannotRun !== null ? EXIT.CANNOT_RUN : verdict(bareGraded),
+          findings: bare.cannotRun !== null ? [bare.cannotRun, ...bareGraded] : bareGraded,
+          specs: 0, statements: 0,
+          scope: 'touched', tally: emptyTally(), base: bare.info,
         };
       }
     } else {
@@ -112,13 +130,19 @@ export async function specGate({
   if (config.citationScope === 'ticket') {
     for (const spec of specs) {
       const ticket = ticketOf(spec, { fallback: 'path' });
-      if (!siblings.has(ticket)) siblings.set(ticket, []);
-      siblings.get(ticket).push(...spec.statements.map((s) => s.id));
+      if (!siblings.has(ticket)) siblings.set(ticket, { statements: [], questions: [], malformed: [] });
+      siblings.get(ticket).statements.push(...spec.statements.map((s) => s.id));
+      // The questions too, and for the same measured reason: a criterion in
+      // `ACME-430-fe.md` declares itself `blocked: Q3` where `Q3` is asked in
+      // `ACME-430.md`. One ticket's specs are one namespace or they are not;
+      // they cannot be one for statements and two for questions.
+      siblings.get(ticket).questions.push(...spec.questions.map((q) => ({ id: q.id, answered: q.answered })));
+      siblings.get(ticket).malformed.push(...spec.malformedQuestions);
     }
   }
 
   for (const spec of specs) {
-    findings.push(...checkSpec(spec, config, tally, siblings.get(ticketOf(spec, { fallback: 'path' })) ?? []));
+    findings.push(...checkSpec(spec, config, tally, siblings.get(ticketOf(spec, { fallback: 'path' }))));
   }
 
   if (specs.length === 0) {
@@ -127,14 +151,136 @@ export async function specGate({
 
   if (config.idScope === 'global-unique') findings.push(...checkGlobalIds(specs));
 
-  const graded = ruled(findings, hardenFrom(config));
+  // The base pass runs when the caller asked a question ABOUT A BRANCH: either
+  // `--touched`, which already resolves a merge base, or an explicit `--base`.
+  // It is not default-on, and that is a decision rather than an oversight:
+  // spec-gate is the one gate in this set that needs nothing but markdown, it is
+  // the gate a repository adopts first, and making every run of it require git
+  // would break that for the sake of a check only a branch can fail.
+  const scopePaths = (paths.length > 0 || touched)
+    ? new Set(files.map((f) => rel(config.root, f)))
+    : null;
+  const withBaseResult = (touched || base !== null)
+    ? await withBase({ config, specs, allHead: all, base, scopePaths })
+    : { findings: [], info: null, cannotRun: null };
+
+  const graded = ruled([...findings, ...withBaseResult.findings], hardenFrom(config));
   return {
-    status: verdict(graded),
-    findings: graded,
+    status: withBaseResult.cannotRun !== null ? EXIT.CANNOT_RUN : verdict(graded),
+    findings: withBaseResult.cannotRun !== null ? [withBaseResult.cannotRun, ...graded] : graded,
     specs: specs.length,
     statements: specs.reduce((n, s) => n + s.statements.length, 0),
     scope: touched ? 'touched' : 'corpus',
     tally,
+    base: withBaseResult.info,
+  };
+}
+
+/**
+ * The base pass, and what happens when there is no base to read.
+ *
+ * A NOTE while `SG24` is a note, CANNOT RUN once it hardens — never a pass.
+ * The asymmetry is `RL10`: the rule is new on a gate that has shipped since
+ * 0.3.0, so at 0.4.0 it may change what the output SAYS and not what the build
+ * does. `rules: { harden: ['SG24'] }` withholds the verdict today. The same
+ * trade MU05 and RD03 made, decided the same way.
+ */
+async function withBase({ config, specs, allHead, base, scopePaths }) {
+  if (!config.blockOnUnansweredQuestions) return { findings: [], info: null, cannotRun: null };
+  try {
+    const r = await basePass({ config, specs, allHead, base, scopePaths });
+    return { findings: r.findings, info: r.info, cannotRun: null };
+  } catch (err) {
+    const why = `the base could not be read (${err.message}), so a question open at the base and `
+      + 'deleted at the head was not checked';
+    if (levelOf('SG24', hardenFrom(config)) === 'fail') {
+      return {
+        findings: [], info: null,
+        cannotRun: { code: 'SG24', level: 'cannot-run', path: null, line: null, message: why },
+      };
+    }
+    return {
+      findings: [{
+        code: 'SG24', level: 'note', path: null, line: null,
+        message: `${why}. A NOTE until 0.5.0, when it becomes CANNOT RUN. `
+          + '`rules: { harden: [\'SG24\'] }` withholds the verdict today.',
+      }],
+      info: null, cannotRun: null,
+    };
+  }
+}
+
+/**
+ * SG24 — a question that was open at the base and is GONE at the head.
+ *
+ * `SG13` is the refusal that does the grooming: 38 of the 63 refuted claims in
+ * the planning back-test were refuted on the ground that the pass had already
+ * raised the thing at ticket-open, and this is the mechanism that raises it.
+ * A refusal has a SUBJECT, and a branch can delete the subject — one line, and
+ * this gate never read the base, so it printed a tick (docs/grooming.md, and
+ * W14 in docs/weak-spots.md).
+ *
+ * BY TICKET AND NOT BY FILE. A question still defined in another spec of the
+ * same ticket has MOVED, not vanished — 11 tickets in the largest corpus carry
+ * more than one spec file — and reading the ticket rather than the file also
+ * makes a renamed spec a non-event, with no similarity index to ask git for.
+ */
+async function basePass({ config, specs, allHead, base, scopePaths }) {
+  const root = config.root;
+  const rev = mergeBaseOf(root, base, 'the base pass');
+  const basePaths = pathsAtRev(root, rev, config.specsDir, 'the base pass')
+    .filter((p) => p.endsWith('.md'))
+    .filter((p) => !ignored(basename(p), config.ignore));
+
+  // In scope: a spec this run is already reading, or one that is GONE from the
+  // working tree — which is the case the whole pass exists for, and the one a
+  // scope built from `git diff --diff-filter=d` cannot contain.
+  const inScope = (p) => scopePaths === null
+    || scopePaths.has(p)
+    || !existsSync(resolve(root, p));
+
+  const parsed = new Map(specs.map((s) => [s.path, s]));
+  const headQuestions = new Map();
+  for (const abs of allHead) {
+    const path = rel(root, abs);
+    let spec = parsed.get(path);
+    if (spec === undefined) {
+      spec = parseSpec(await readFile(abs, 'utf8'), { path });
+      parsed.set(path, spec);
+    }
+    const ticket = ticketOf(spec, { fallback: 'path' });
+    if (!headQuestions.has(ticket)) headQuestions.set(ticket, new Set());
+    for (const q of spec.questions) headQuestions.get(ticket).add(q.id);
+  }
+
+  const questionSections = sectionSlugs(config.sectionNames.questions);
+  const findings = [];
+  let openAtBase = 0;
+  let read = 0;
+  for (const path of basePaths) {
+    if (!inScope(path)) continue;
+    const text = fileAtRev(root, rev, path, 'the base pass');
+    if (text === null) continue;
+    read += 1;
+    const before = parseSpec(text, { path });
+    const ticket = ticketOf(before, { fallback: 'path' });
+    const present = headQuestions.get(ticket) ?? new Set();
+    for (const q of before.questions) {
+      if (!questionSections.includes(q.section)) continue;
+      if (q.answered) continue;
+      openAtBase += 1;
+      if (present.has(q.id)) continue;
+      findings.push({
+        code: 'SG24', level: 'fail', path, line: q.line,
+        message: `${q.id} was open at the base (${rev.slice(0, 7)}:${path}:${q.line}) and no spec of `
+          + `${ticket} defines it at the head — \`${trunc(q.text)}\`. An unanswered question is `
+          + 'answered, or declared as blocking a criterion; deleting the bullet is neither',
+      });
+    }
+  }
+  return {
+    findings,
+    info: { rev, specs: read, openAtBase, gone: findings.length },
   };
 }
 
@@ -142,7 +288,7 @@ export function emptyTally() {
   return { homedByDeclaration: 0, homedByProse: 0, withdrawn: 0, byPosition: 0, references: 0 };
 }
 
-function checkSpec(spec, config, tally = emptyTally(), siblingIds = []) {
+function checkSpec(spec, config, tally = emptyTally(), siblings = null) {
   const out = [];
   const add = (code, line, message, level = 'fail') =>
     out.push({ code, level, path: spec.path, line, message });
@@ -257,7 +403,7 @@ function checkSpec(spec, config, tally = emptyTally(), siblingIds = []) {
     }
   }
 
-  const ids = new Set([...spec.statements.map((s) => s.id), ...siblingIds]);
+  const ids = new Set([...spec.statements.map((s) => s.id), ...(siblings?.statements ?? [])]);
   const isNone = (sec) => sec !== null && sec.lines
     .filter((l) => l.text.trim() !== '')
     .every((l) => config.noneMarkers.includes(
@@ -272,8 +418,25 @@ function checkSpec(spec, config, tally = emptyTally(), siblingIds = []) {
   const questionSections = sectionSlugs(config.sectionNames.questions);
   const openQuestions = spec.questions.filter((q) => questionSections.includes(q.section));
   for (const q of openQuestions) {
-    if (q.answered) continue;
     if (!config.blockOnUnansweredQuestions) continue;
+    // AN ANSWER WITH NOTHING IN IT. The arrow form that answers 291 questions
+    // in the largest corpus has a branch accepting an arrow followed by
+    // nothing, and `Answer:` has the same hole — both read as answered, and
+    // neither records a decision. Measured against 0.4.0: a bare `→` exits 0
+    // with a tick where the same question without it exits 1. One character.
+    //
+    // A SEPARATE CODE, not a parser change routing these into SG13: SG13 has
+    // been a failure since 0.3.0, so widening it would redden somebody's green
+    // build on the upgrade (RL10). This is a note until 0.5.0.
+    if (q.answered) {
+      if (q.answerEmpty === true) {
+        add('SG21', q.answerLine ?? q.line,
+          `${q.id} is "answered" by a marker with nothing after it — an arrow or an \`Answer:\` `
+          + 'and then end of line. Write the decision, or leave the question open and declare '
+          + `what it blocks (\`blocked: ${q.id}\`)`);
+      }
+      continue;
+    }
     if (claimedBlocks.has(q.id)) {
       add('SG12', q.line,
         `${q.id} is open and blocks ` +
@@ -310,6 +473,26 @@ function checkSpec(spec, config, tally = emptyTally(), siblingIds = []) {
   }
 
   if (config.requireAcMap) {
+    // Every question the ticket defines, answered or not, and the ticket's
+    // siblings with it for the same reason `ids` carries theirs.
+    const questions = new Map();
+    // A bullet the parser could NOT read still DEFINES its question as far as
+    // a `blocked:` pointer is concerned: the defect is the bullet, SG14 says
+    // so, and SG22 saying it again is one defect reported twice. `answered` is
+    // false for these, so SG23 does not speak about them either — nothing can
+    // read an answer out of a bullet nothing can read.
+    for (const bad of [...spec.malformedQuestions, ...(siblings?.malformed ?? [])]) {
+      if (bad.id !== null && bad.id !== undefined && !questions.has(bad.id)) {
+        questions.set(bad.id, { answered: false });
+      }
+    }
+    for (const q of [...spec.questions, ...(siblings?.questions ?? [])]) {
+      const seen = questions.get(q.id);
+      // An ANSWERED definition wins: two spec files of one ticket may both
+      // carry `Q3`, and the one that records the answer is the one that
+      // settled it.
+      if (seen === undefined || (!seen.answered && q.answered)) questions.set(q.id, { answered: q.answered === true });
+    }
     const acSection = section(spec, config.sectionNames.acceptance);
     const acSlugs = sectionSlugs(config.sectionNames.acceptance);
     const entries = spec.acMap.filter((a) => acSlugs.includes(a.section));
@@ -350,6 +533,30 @@ function checkSpec(spec, config, tally = emptyTally(), siblingIds = []) {
       for (const id of entry.statements) {
         if (!ids.has(id)) {
           add('SG17', entry.line, `${entry.id} cites ${id}, which this spec does not define`);
+        }
+      }
+      // `blocked: Q9` IS A CITATION, and until now the only one nothing
+      // checked. SG17 refuses a criterion citing a statement the spec does not
+      // define; a criterion parked behind a question the spec does not define
+      // parses as blocked, passes, and is parked behind a question nobody can
+      // ever answer. Measured against 0.4.0: exit 0.
+      if (entry.blocked !== null) {
+        const question = questions.get(entry.blocked);
+        if (question === undefined) {
+          add('SG22', entry.line,
+            `${name} declares \`blocked: ${entry.blocked}\` and ${entry.blocked} is not a question `
+            + 'this spec defines — so the criterion is parked behind a question nobody can answer. '
+            + 'Ask it, or cite a statement');
+        } else if (question.answered) {
+          // A PERMANENT NOTE, and the reason it cannot be more is that "not in
+          // this ticket" is a legitimate answer which leaves a criterion
+          // correctly blocked. No gate can read which kind of answer it was,
+          // so this one asks rather than refuses — `hardens: null` in the
+          // ledger, and it stays that way.
+          add('SG23', entry.line,
+            `${name} is still blocked by ${entry.blocked}, which is answered — if the answer `
+            + 'settled it, cite the statement it produced; if it parked the criterion, say so in '
+            + 'the home column', 'note');
         }
       }
     }
@@ -416,6 +623,14 @@ export function render(result, { json = false } = {}) {
     t.byPosition ? `${t.byPosition} AC row(s) read by position — no header named the columns` : null,
   ].filter(Boolean);
   if (accepted.length > 0) lines.push(`[${NAME}]   accepted: ${accepted.join(' · ')}`);
+  // WHAT THE RUN READ, when it read a base. A gate that silently did not run
+  // half of itself is the failure mode this whole file is careful about, so the
+  // scope of the base pass is printed rather than inferred from the absence of
+  // findings.
+  if (result.base) {
+    lines.push(`[${NAME}]   base ${result.base.rev.slice(0, 7)}: ${result.base.specs} spec(s), `
+      + `${result.base.openAtBase} open question(s), ${result.base.gone} gone at the head`);
+  }
   // By the SET of soft levels and not by the word `warn`: `ruled` normalises
   // `warn` to `note`, and this line read the old word — so SG08 and SG12 would
   // have printed `✗`, exited 0, and vanished from the "N note(s)" count. Found
@@ -424,11 +639,20 @@ export function render(result, { json = false } = {}) {
   const fails = result.findings.filter((f) => f.level === 'fail').length;
   if (result.status === EXIT.CANNOT_RUN) {
     lines.push(`[${NAME}] ✗ ${result.findings[0].code}  CANNOT RUN — ${result.findings[0].message}`);
-  } else if (result.scope === 'touched' && result.specs === 0) {
-    lines.push(`[${NAME}] ✓ no spec touched on this branch — nothing to gate`);
+  } else if (fails === 0 && result.scope === 'touched' && result.specs === 0) {
+    // `fails === 0` and not just `specs === 0`: a branch that DELETED a spec
+    // touches no spec at the head and can still earn a finding against the
+    // base, and this line printed `✓ nothing to gate` under it — a tick and a
+    // non-zero exit in the same output. Caught by the probe for exactly that
+    // (`SG24-whole-file`), which is what the probe is for.
+    lines.push(`[${NAME}] ✓ no spec touched on this branch — nothing to gate`
+      + `${warns > 0 ? `, ${warns} note(s)` : ''}`);
   } else if (fails === 0) {
     lines.push(`[${NAME}] ✓ ${result.specs} ${result.scope === 'touched' ? 'touched ' : ''}spec(s), ` +
       `${result.statements} statement(s)${warns > 0 ? `, ${warns} note(s)` : ''}`);
+  } else if (result.specs === 0) {
+    lines.push(`[${NAME}] ✗ ${fails} finding(s) against the base — this branch touched no spec `
+      + `at the head${warns > 0 ? `, ${warns} note(s)` : ''}`);
   } else {
     lines.push(`[${NAME}] ✗ ${fails} finding(s) in ${result.specs} ` +
       `${result.scope === 'touched' ? 'touched ' : ''}spec(s)` +

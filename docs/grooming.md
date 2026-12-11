@@ -234,9 +234,31 @@ corpus read as unanswered without it, every one with its answer on the same
 line. What is not justified is the branch of that pattern which accepts an arrow
 followed by nothing.
 
-These are recorded as [W14](weak-spots.md), and the release policy decides how
-they land: a tightening of a gate somebody already runs arrives as a **note**
-first, never as a refusal on the upgrade.
+All four are **closed** — `SG21`, `SG22`, `SG23`, `SG24` — and the release
+policy decided how they land: a tightening of a gate somebody already runs
+arrives as a **note** first, never as a refusal on the upgrade. `SG23` has no
+schedule at all, because "not in this ticket" is an answer that leaves a
+criterion correctly blocked and no gate can read which kind of answer it was.
+The full account, including the two rounds of false positives the first versions
+produced and the nine mutations that prove the probes, is [W14](weak-spots.md).
+
+**And closing them turned up the hardest fact on this page.** Measured over
+corpus A's committed history: `## Open questions`, the only section its config
+treats as questions, carries **4 questions across 685 spec blobs**; the other
+**2 183** are in `## Answered questions`, which the config deliberately does not
+read. So `SG13` — the refusal the 60% above is about — **has no subject in that
+corpus's committed history**, and this measurement cannot see it refusing
+anything.
+
+Two readings fit. Either the refusal is doing its work before each commit lands,
+which is exactly what a gate wired to that section would produce; or the
+grooming is done by the spec-harden *phase* writing the question and its answer
+together, and the gate is along for the ride. Nothing measured here separates
+them, and the flattering one does not get the benefit of the doubt. What it does
+settle is the direction of the claim: the asking is the phase's, and the gate's
+contribution is to refuse the forms of *not* asking — which is why hardening it
+was worth a day and why the four were each measured against the corpora before
+they shipped (zero findings, after two rounds that were not zero).
 
 ## What this buys, and what it does not
 
@@ -265,8 +287,11 @@ they were answered.
 2. **Say that the grooming already runs**, and say it with this measurement
    rather than as a slogan — 38 of 63 refutations are "the pass already raised
    it", and the corpus's own decision record says the spec *is* the grooming.
-3. **Close the four holes in the gate that does it**, as notes under the release
-   policy. The one-character bypass is first.
+3. **~~Close the four holes in the gate that does it~~ — done**, as notes under
+   the release policy (`SG21`, `SG22`, `SG23`, `SG24`); the one-character
+   bypass was first. Each was measured against both corpora before shipping,
+   and the first version of two of them was wrong. A fifth way through is
+   measured and deliberately not built: see [W14](weak-spots.md).
 4. **Then build the binding, not the generation** — the plan's scope against the
    diff it produced, the answer that left no mark, the question dropped between
    phases, the pick edited after the fact, the pick built on a reversed

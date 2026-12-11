@@ -58,8 +58,9 @@ never exits 1), nor are `review-post`, `wave` and `cost` —
 each one is missing, running none of them.
 
 ```
-specgate spec-gate      — 19 refusals, 50 probes, four real dialects,
-                          corpus scope or --touched (what this branch changed)
+specgate spec-gate      — 19 refusals, six notes, 61 probes, four real
+                          dialects, corpus scope or --touched (what this
+                          branch changed)
 specgate docs-links     — 11 probes; found 230 broken links in the
                           largest repository on its first real run
 specgate board          — 15 probes; both board shapes (column folders,
@@ -88,7 +89,7 @@ specgate ready          — 35 probes; one command, one block, and a
                           nor a pass
 specgate ready-history  — the recorded runs, and what differs between them
 specgate lights         — the lane table, running nothing
-specgate gate-probes    — the gate that checks the others — 784 probes, one
+specgate gate-probes    — the gate that checks the others — 795 probes, one
                           addressable pack per gate and `--probe <id>` for one
                           probe by name. An id nobody matches is CANNOT RUN,
                           and a narrowed run says how many of the set it ran
