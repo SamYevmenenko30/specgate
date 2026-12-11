@@ -90,11 +90,15 @@ export async function plan({
   const p = config.plan;
   const a = config.architecture;
 
-  if (a.passports === null || a.modulesDir === null) {
+  if (a.modulesDir === null) {
     return cannotRun('PL01',
-      'this gate reads the module passports, and `architecture.passports` or '
-      + '`architecture.modulesDir` is null. There is no model to look anything up in, and a '
-      + 'checklist built from no model would print an empty one.');
+      '`architecture.modulesDir` is null, so no path can be resolved to a module and a checklist '
+      + 'built from no model would print an empty one.');
+  }
+  if (a.passports === null && a.map === null) {
+    return cannotRun('PL01',
+      'both `architecture.passports` and `architecture.map` are null, so nothing declares a '
+      + 'module. There is no model to look anything up in.');
   }
   const modulesRoot = join(config.root, a.modulesDir);
   if (!existsSync(modulesRoot)) {
@@ -118,22 +122,61 @@ export async function plan({
       + 'the branch. A checklist for nothing is not an empty checklist — it is no answer.');
   }
 
-  // ── the model, from the passports alone ──────────────────────────────────
+  // ── the model: the passports where there are any, else the coarse map ────
+  //
+  // BOTH ADOPTIONS, and the second one was added because of the first run on
+  // this gate's OWN repository: it declares three packages in
+  // `spec/architecture.yaml` and no passport per package — deliberately, since
+  // a passport would restate what each `index.mjs` says — so a passports-only
+  // gate answered CANNOT RUN here. Its own config says why that matters: "a
+  // gate that has never run on its own repository is the weakest kind."
+  //
+  // The map is read for its module list alone, not cross-checked against the
+  // passports: that comparison is `arch-check`'s whole job and a second copy of
+  // it here would be a second answer.
   const model = new Map();
-  const dirs = readdirSync(modulesRoot).filter((d) => {
-    try { return statSync(join(modulesRoot, d)).isDirectory(); } catch { return false; }
-  }).sort();
-  for (const name of dirs) {
-    const at = join(modulesRoot, name, a.passports);
-    if (!existsSync(at)) continue;
-    const parsed = parseModel(readFileSync(at, 'utf8'), { path: a.passports });
-    if (parsed.value === null) continue;
-    model.set(name, { name, dependsOn: list(parsed.value[a.keys.dependsOn]).map(norm(a)) });
+  let from = 'passports';
+  if (a.passports !== null) {
+    const dirs = readdirSync(modulesRoot).filter((d) => {
+      try { return statSync(join(modulesRoot, d)).isDirectory(); } catch { return false; }
+    }).sort();
+    for (const name of dirs) {
+      const at = join(modulesRoot, name, a.passports);
+      if (!existsSync(at)) continue;
+      const parsed = parseModel(readFileSync(at, 'utf8'), { path: a.passports });
+      if (parsed.value === null) continue;
+      model.set(name, { name, dependsOn: list(parsed.value[a.keys.dependsOn]).map(norm(a)) });
+    }
+  }
+  if (model.size === 0 && a.map !== null) {
+    from = 'map';
+    const at = join(config.root, a.map);
+    if (!existsSync(at)) {
+      return cannotRun('PL01', `architecture.map points at ${a.map}, which does not exist.`);
+    }
+    const parsed = parseModel(readFileSync(at, 'utf8'), { path: a.map });
+    if (parsed.value === null) {
+      return cannotRun('PL01',
+        `${a.map} could not be read, so nothing declares a module here.`);
+    }
+    // `list()` keeps STRINGS and numbers and drops objects — it is for a
+    // `dependsOn`, not for a module list whose entries are records. Measured
+    // on this repository's own map: three modules in, zero out.
+    const declared = parsed.value[a.keys.modules];
+    for (const entry of Array.isArray(declared) ? declared : []) {
+      const name = typeof entry === 'string' ? entry : entry?.[a.keys.name];
+      if (typeof name !== 'string' || name.trim() === '') continue;
+      model.set(name, {
+        name,
+        dependsOn: list(typeof entry === 'string' ? [] : entry?.[a.keys.dependsOn]).map(norm(a)),
+      });
+    }
   }
   if (model.size === 0) {
     return cannotRun('PL01',
-      `no passport named '${a.passports}' was read under ${a.modulesDir}. Nothing declares a `
-      + 'module, so there is nothing to look up.');
+      `nothing declares a module: no passport named '${a.passports ?? '(none configured)'}' was `
+      + `read under ${a.modulesDir}, and ${a.map === null ? 'no map is configured' : `${a.map} `
+      + 'declares no module list'}.`);
   }
 
   // Who declares whom, which is the direction an author cannot see from their
@@ -273,6 +316,7 @@ export async function plan({
     notes,
     rows,
     modules: model.size,
+    from,
     paths: want.length,
     records: records.length,
     debt: debt.length,
@@ -384,6 +428,7 @@ export function render(result, { json = false } = {}) {
   const fails = result.findings.filter((f) => f.level === 'fail').length;
   const mark = result.status === EXIT.CANNOT_RUN ? '?' : result.status === EXIT.OK ? '✓' : '✗';
   out.push(`[${NAME}] ${mark} ${result.rows.length} module(s) from ${result.paths} path(s), `
+    + `declared by the ${result.from ?? 'passports'}, `
     + `${result.records} record(s) and ${result.debt} ledger row(s) read`
     + `${fails > 0 ? `, ${fails} finding(s)` : ''}`);
   return withVersion(out);

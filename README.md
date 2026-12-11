@@ -88,7 +88,7 @@ specgate ready          — 35 probes; one command, one block, and a
                           nor a pass
 specgate ready-history  — the recorded runs, and what differs between them
 specgate lights         — the lane table, running nothing
-specgate gate-probes    — the gate that checks the others — 783 probes, one
+specgate gate-probes    — the gate that checks the others — 784 probes, one
                           addressable pack per gate and `--probe <id>` for one
                           probe by name. An id nobody matches is CANNOT RUN,
                           and a narrowed run says how many of the set it ran
@@ -96,7 +96,7 @@ specgate arch-check     — 32 probes; the tree agrees with the module
                           model — undeclared couplings, stale passports, cycles,
                           and a layer that should know no module. Two sources,
                           and the passport wins
-specgate plan <path>…   — 11 probes; the constraints that already govern
+specgate plan <path>…   — 12 probes; the constraints that already govern
                           the area a change touches: what the module declares, who
                           declares it back, which decision still holds, and what is
                           already owed there. No model — every line is a lookup

@@ -249,4 +249,39 @@ export const probes = [
       } finally { s.cleanup(); }
     },
   },
+  {
+    id: 'the-map-adoption-runs-where-there-are-no-passports',
+    name: 'a repository that declares its modules in the coarse map gets a checklist, not CANNOT RUN',
+    run() {
+      // MEASURED by pointing the gate at its OWN repository, which declares
+      // three packages in `spec/architecture.yaml` and no passport per package
+      // — deliberately, since a passport would restate what each `index.mjs`
+      // says. The passports-only first version answered CANNOT RUN there, and
+      // this repository's own config says why that is the worst outcome: "a
+      // gate that has never run on its own repository is the weakest kind."
+      const s = gitScratch({
+        config: {
+          ticketPrefixes: ['DEMO'],
+          architecture: { modulesDir: 'libs', passports: null, map: 'model.yaml' },
+          plan: { decisionsDir: 'docs/decisions', debtDir: 'docs/debt' },
+        },
+        files: {
+          'model.yaml': 'version: 1\nmodules:\n  - name: wallet\n    dependsOn: []\n'
+            + '  - name: checkout\n    dependsOn: [wallet]\n',
+          ...SOURCE,
+          'docs/decisions/ADR-0001-the-wallet-is-a-ledger.md': record('Accepted'),
+          'docs/debt/TD-0001-wallet-rounds-down.md': record('Open'),
+        },
+      });
+      try {
+        const res = run(s);
+        assertStatus(res, OK, 'the-map-adoption');
+        assertOut(res, 'declared by the map',
+          'the-map-adoption — the checklist does not say which half of the model it read');
+        assertOut(res, 'depended on by: checkout',
+          'the-map-adoption — the reverse edge is in the map and was not read');
+        assertOut(res, 'ADR-0001', 'the-map-adoption — the governing decision');
+      } finally { s.cleanup(); }
+    },
+  },
 ];

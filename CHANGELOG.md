@@ -52,7 +52,17 @@ in its entry here.
   note and not scheduled to harden: an open ledger row in the area, because a
   gate that failed for debt would be refusing the ledger's whole purpose.
 
-  Eleven probes, each check proven by deleting the mechanism it names. Three of
+  It reads the module list from the passports where a repository has them and
+  from the coarse map where it does not — both adoptions, because the first
+  version read passports only and therefore answered CANNOT RUN on its own
+  repository, which declares three packages in a map and no passport per
+  package. This repository's own config says why that is the worst outcome: a
+  gate that has never run on its own repository is the weakest kind. Pointed at
+  itself it now prints `gates depends on core, depended on by cli`, and says in
+  two notes that nothing governs or is owed here because this repository keeps
+  no decision records or ledger.
+
+  Twelve probes, each check proven by deleting the mechanism it names. Three of
   them are output defects the gate had the first time it was pointed at a real
   corpus — a status line three amendments long printed whole, every duplicate id
   in the repository reported for one touched file, one note per ledger row where

@@ -97,7 +97,7 @@ probes average 0.6 s — which is the other reason `gate-probes --json` carries
 per-probe timings now.
 
 What to read instead is the per-group cost. Re-measured 2026-12-01 on the whole
-set — **715 probes, 366.0 s of probe time**, at a load average of 5.6 (783
+set — **715 probes, 366.0 s of probe time**, at a load average of 5.6 (784
 since then; the per-group split below is not re-timed) — with every number
 taken from `gate-probes --json`, which carries a per-probe time for exactly
 this reason.
@@ -110,7 +110,7 @@ makes a gate absent from the default set say why; the three that refuse a
 mutation run which planted nothing; the one that holds `mutants.subjects` to
 what it actually does; the three that ask of a crash-red CASE what this
 framework has always asked of a crash-red file; and the one that holds
-`assertion-red` to carrying the message it was given; and the eleven of the
+`assertion-red` to carrying the message it was given; and the twelve of the
 `plan` pack, three of which are output defects that gate had the first time it
 was pointed at a real corpus.
 
@@ -258,7 +258,7 @@ only question management will ask.
 | bucket | what belongs in it | here |
 |---|---|---|
 | **every push** (and every PR) | anything whose cost is in seconds: every gate in this framework, and the one probe per pack that proves the pack is not dead | the nine lanes that are not the probe set — **2.8 s in all** — and `--probe baseline`, 21 probes in **21.9 s** |
-| **the merge point** (push to the default branch) | anything whose cost is in minutes and whose signal is about the merged result rather than about this edit | the full probe set: 783 probes, 7.2 min of probe time, **17.06 runner-minutes** across 29 jobs |
+| **the merge point** (push to the default branch) | anything whose cost is in minutes and whose signal is about the merged result rather than about this edit | the full probe set: 784 probes, 7.2 min of probe time, **17.06 runner-minutes** across 29 jobs |
 | **on demand** | anything that spends money, or hours | `specgate wave` (an API key, in a loop), `specgate mutants` (9 027 mutants on the largest corpus), `specgate audit` (a model) |
 
 A lane declares its bucket where the lane is declared — `ready.steps[].when`,
