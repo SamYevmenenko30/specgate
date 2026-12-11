@@ -592,6 +592,14 @@ second is easier than the first. What changed is that
 the pre-registration is checked rather than asserted, and the four numbers a
 wave reports now come with it.
 
+**A second back-test the same day asked the question the first one was not
+asking** — whether a pass at ticket-open could GROOM a ticket rather than
+decide between two implementations of an agreed statement. That is
+[W14](#w14--the-gate-that-does-the-grooming-has-four-ways-through-it) and
+[grooming.md](grooming.md), and its finding points back here: 60% of its
+refutations say the question was *already raised* at ticket-open, which is the
+existing phase doing the work a generator was supposed to do.
+
 **"Nothing else is in the way" was too confident, and 2026-12-03 measured
 where.** The reflex is that the pipeline has run on itself since 2026-11-29, so
 the wave should run on itself too, and the harness refuses that by name: a
@@ -876,3 +884,49 @@ of the four corpora, so the gate is proven on fixtures and the human half is
 unmeasured. The first real measurement is one branch, one prediction, and
 whether it found anything the review's own findings did not — which needs a
 forge, a runner and a reviewer who is not me.
+
+## W14 — The gate that does the grooming has four ways through it
+
+The measurement in [grooming.md](grooming.md) found that the pipeline's
+planning value is concentrated in one refusal: **a question with no answer and
+no criterion declaring what it blocks**. Of the 63 refuted claims in that
+back-test, 38 — 60% — were refuted on the ground that the pass had *already
+raised* the thing at ticket-open. That refusal is the mechanism doing it.
+
+It has four ways through, and they were **reproduced by running 0.4.0** rather
+than read out of it:
+
+| what passes | cost to the author | 0.4.0 |
+|---|---|---|
+| a question "answered" with a bare `→` and nothing after it | **one character** | exit 0, with a tick |
+| *control:* the same question with no arrow | | exit 1, the refusal fires |
+| a question open at the merge base, **deleted** at the head | one deletion | exit 0 — the refusal's subject is gone, and this gate never reads the base |
+| `blocked: Q9` where the spec defines no `Q9` | one token | exit 0 — it parses as a block, so a criterion is parked behind a question nobody can ever answer |
+| `blocked: Q1` where `Q1` is already answered | nothing | exit 0 — a criterion parked behind a settled decision |
+
+The arrow form itself is right and was measured: **291 questions** in the
+largest corpus read as unanswered without it, and every one of them had its
+answer on the same line. What is wrong is the branch of that pattern which
+accepts an arrow followed by nothing — the comment above it justifies
+`→ **10** (Igor, 2026-10-09)`, not `→`.
+
+**Why this ranks where it does.** Three of the four are silent: the gate prints
+a tick, so the spec reads as groomed. The first one is the worst of them,
+because the fake costs one character while the behaviour it fakes — deciding
+something and writing the decision down — is the whole of the phase.
+
+**Fix.** Four checks, and the release policy decides how they arrive: a
+tightening of a gate somebody already runs lands as a **note** at the next minor
+and becomes a refusal the minor after, so nobody's build breaks on an upgrade. A
+repository that wants them refusing today sets them in `rules.harden`.
+
+- an answer with nothing in it, which is the floor under the other three
+- a question unanswered at the base and absent at the head; **cannot-run**, never
+  a pass, where no base is readable
+- a `blocked:` pointer naming a question the spec does not define
+- a criterion still blocked by a question that is answered — a permanent note,
+  because "not in this ticket" is a legitimate answer that leaves a criterion
+  correctly blocked, and no gate can read which one it is
+
+**Nothing here is fixed yet.** The holes are measured, the fixtures exist, and
+the first of the four has a one-line cause.

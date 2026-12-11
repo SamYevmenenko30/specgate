@@ -254,6 +254,7 @@ against. Dispatch itself stays unmeasured, which is
 | how to adopt it, step by step | [docs/adoption.md](docs/adoption.md) |
 | what this does **not** do yet, ranked | [docs/weak-spots.md](docs/weak-spots.md) |
 | which of these mechanisms somebody else shipped first | [docs/comparison.md](docs/comparison.md) |
+| whether this can do the grooming, measured | [docs/grooming.md](docs/grooming.md) |
 | how a stack plugs in | [docs/adapters.md](docs/adapters.md) |
 | how it runs in CI, and what it costs | [docs/ci.md](docs/ci.md) |
 | what a version promises, and what an upgrade costs you | [docs/releasing.md](docs/releasing.md) · [CHANGELOG.md](CHANGELOG.md) |

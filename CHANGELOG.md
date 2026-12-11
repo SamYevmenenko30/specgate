@@ -69,6 +69,21 @@ in its entry here.
   a single module owes fifty-three. It is absent from the default lane set and
   says why: `plan.decisionsDir` and `plan.debtDir` are null until a repository
   points them somewhere.
+
+  **A second back-test, on 2026-12-11, asked the question the first one was not
+  asking** — whether a pass at ticket-open could GROOM a ticket, rather than
+  decide between two implementations of an agreed statement. Pre-registered the
+  same way, over 113 evidenced items of the same corpus, with every yes handed
+  to a reader told to refute it: **1 of 113 survived** against a floor of 0.20,
+  and no machine-raisable claim survived at all. The route that did the
+  refuting is the finding — **38 of 63, 60%, were refuted because the question
+  had ALREADY been raised at ticket-open** and a person had answered it under
+  the bullet that asked. The grooming is not missing from this pipeline; it is
+  the phase that already runs. [docs/grooming.md](docs/grooming.md) is the
+  measurement, the seventy-five tools it concedes to first, and why every check
+  that would judge an option SET dies to a one-line fake. It also reports four
+  ways through the refusal that does the work, reproduced against this release —
+  [W14](docs/weak-spots.md), unfixed, the first of them costing one character.
 - **`RC10`: a crash-red CASE is worth what a crash-red file is worth.** Measured
   with one test through both doors — a case importing a symbol the base module
   does not export. In a file the branch added: `✗ RC09`, exit 1. As a case added
