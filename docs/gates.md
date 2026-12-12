@@ -206,14 +206,18 @@ Codes are stable; probes assert on them. `SG00` is cannot-run.
 | SG22 | a criterion `blocked:` by a question the ticket does not ask *(note until 0.5.0)* |
 | SG23 | a criterion still `blocked:` by a question that is answered *(note, no schedule)* |
 | SG24 | a question open at the base and gone at the head — needs `--touched` or `--base` *(note until 0.5.0; cannot-run from 0.5.0 where no base is readable)* |
+| SG25 | an arrow inside the question's own text, read as an answer to it *(note until 0.5.0)* |
 
 Notes (`SG08`, `SG12`, `SG23`) are printed and counted and do **not** fail the
-gate. `SG21`, `SG22` and `SG24` are notes at 0.4.0 under the release policy — a
+gate. `SG21`, `SG22`, `SG24` and `SG25` are notes at 0.4.0 under the release
+policy — a
 tightening of a gate that has shipped since 0.3.0 cannot redden a build on the
 upgrade (`RL10`) — and `rules: { harden: ['SG21'] }` refuses any of them today.
-The four were [measured before they shipped](weak-spots.md): zero findings
+The five were [measured before they shipped](weak-spots.md): zero findings
 across 158 commits of the largest corpus and 20 of the next, after two rounds
-of false positives.
+of false positives. `SG25`'s zero is the strongest of them: the shape it looks
+for occurs sixteen times in that history, and every one of the sixteen is a
+question that has an answer.
 
 ## What `docs-links` and `board` enforce here
 

@@ -215,10 +215,10 @@ What survived the three attacks was never about the variants. It is about the
 None of these counts variants. All of them bind a plan to what the repository
 can check.
 
-## Four holes measured in the shipped release
+## Five holes measured in the shipped release
 
 The gate doing 60% of the work in the table above is the one that refuses an
-unanswered question. It has four ways through it, found by the same design pass
+unanswered question. It has five ways through it, found by the same design pass
 and then **reproduced by running 0.4.0**, not by reading it:
 
 | | the fixture | 0.4.0 |
@@ -228,19 +228,21 @@ and then **reproduced by running 0.4.0**, not by reading it:
 | a question open at the merge base and simply **deleted** at the head | | **exit 0** — the refusal's subject is gone, and the gate never reads the base |
 | `blocked: Q9` where the spec defines no `Q9` | | **exit 0** — it parses as a block, so a criterion is parked behind a question nobody can ever answer |
 | `blocked: Q1` where `Q1` is already answered | | **exit 0** — a criterion parked behind a settled decision |
+| an arrow inside the **question's own text**: `- **Q1 — does A → B hold?**` | zero characters | **exit 0, with a tick** |
 
 The arrow form itself is justified and measured: 291 questions in the largest
 corpus read as unanswered without it, every one with its answer on the same
 line. What is not justified is the branch of that pattern which accepts an arrow
 followed by nothing.
 
-All four are **closed** — `SG21`, `SG22`, `SG23`, `SG24` — and the release
+All five are **closed** — `SG21`, `SG22`, `SG23`, `SG24`, `SG25` — and the release
 policy decided how they land: a tightening of a gate somebody already runs
 arrives as a **note** first, never as a refusal on the upgrade. `SG23` has no
 schedule at all, because "not in this ticket" is an answer that leaves a
 criterion correctly blocked and no gate can read which kind of answer it was.
 The full account, including the two rounds of false positives the first versions
-produced and the nine mutations that prove the probes, is [W14](weak-spots.md).
+produced and the fourteen mutations that prove the probes, is
+[W14](weak-spots.md).
 
 **And closing them turned up the hardest fact on this page.** Measured over
 corpus A's committed history: `## Open questions`, the only section its config
@@ -257,7 +259,7 @@ together, and the gate is along for the ride. Nothing measured here separates
 them, and the flattering one does not get the benefit of the doubt. What it does
 settle is the direction of the claim: the asking is the phase's, and the gate's
 contribution is to refuse the forms of *not* asking — which is why hardening it
-was worth a day and why the four were each measured against the corpora before
+was worth a day and why the five were each measured against the corpora before
 they shipped (zero findings, after two rounds that were not zero).
 
 ## What this buys, and what it does not
@@ -287,11 +289,12 @@ they were answered.
 2. **Say that the grooming already runs**, and say it with this measurement
    rather than as a slogan — 38 of 63 refutations are "the pass already raised
    it", and the corpus's own decision record says the spec *is* the grooming.
-3. **~~Close the four holes in the gate that does it~~ — done**, as notes under
-   the release policy (`SG21`, `SG22`, `SG23`, `SG24`); the one-character
-   bypass was first. Each was measured against both corpora before shipping,
-   and the first version of two of them was wrong. A fifth way through is
-   measured and deliberately not built: see [W14](weak-spots.md).
+3. **~~Close the five holes in the gate that does it~~ — done**, as notes under
+   the release policy (`SG21`–`SG25`); the one-character bypass was first and
+   the zero-character one last. Each was measured against both corpora before
+   shipping, and the first version of two of them was wrong. One dialect of the
+   fifth is left open on purpose, with a probe holding the abstention: see
+   [W14](weak-spots.md).
 4. **Then build the binding, not the generation** — the plan's scope against the
    diff it produced, the answer that left no mark, the question dropped between
    phases, the pick edited after the fact, the pick built on a reversed

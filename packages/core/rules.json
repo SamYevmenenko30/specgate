@@ -872,6 +872,13 @@
       "why": "a question that was open at the base and is GONE at the head. `SG13` is the refusal that does the grooming \u2014 38 of 63 refuted claims in the planning back-test were refuted because the pass had already raised the thing at ticket-open \u2014 and a refusal has a subject a branch can delete. One line, and this gate never read the base. It runs only where the caller asked about a branch (`--touched` or `--base`), by TICKET rather than by file so a moved or renamed spec is a non-event. A note until 0.5.0, when an unreadable base becomes CANNOT RUN; `rules: { harden: ['SG24'] }` withholds the verdict today"
     },
     {
+      "code": "SG25",
+      "gate": "spec-gate",
+      "since": "0.4.0",
+      "hardens": "0.5.0",
+      "why": "an arrow inside the QUESTION's own text \u2014 `- **Q1 \u2014 does A \u2192 B hold?**` \u2014 which `INLINE_ANSWER_RE` finds and reads as an answer. The fifth way through `SG13` and the cheapest: it costs ZERO characters, where the bare arrow of `SG21` costs one. Measured over the largest corpus: 10 of 1 413 inline-arrow answers carry an arrow inside the question, and all ten also carry a real answer, so the shape occurs and the bypass has not been used. Reported only in the dialect that closes its bold span, where the parser can see that nothing follows the question \u2014 guessing in the other dialect is what produced this change's two false positives. A note until 0.5.0 for the same reason as `SG21`; `rules: { harden: ['SG25'] }` refuses it today"
+    },
+    {
       "code": "TG00",
       "gate": "test-guard",
       "since": "0.3.0",

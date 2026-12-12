@@ -97,7 +97,7 @@ probes average 0.6 s — which is the other reason `gate-probes --json` carries
 per-probe timings now.
 
 What to read instead is the per-group cost. Re-measured 2026-12-01 on the whole
-set — **715 probes, 366.0 s of probe time**, at a load average of 5.6 (795
+set — **715 probes, 366.0 s of probe time**, at a load average of 5.6 (800
 since then; the per-group split below is not re-timed) — with every number
 taken from `gate-probes --json`, which carries a per-probe time for exactly
 this reason.
@@ -258,7 +258,7 @@ only question management will ask.
 | bucket | what belongs in it | here |
 |---|---|---|
 | **every push** (and every PR) | anything whose cost is in seconds: every gate in this framework, and the one probe per pack that proves the pack is not dead | the nine lanes that are not the probe set — **2.8 s in all** — and `--probe baseline`, 21 probes in **21.9 s** |
-| **the merge point** (push to the default branch) | anything whose cost is in minutes and whose signal is about the merged result rather than about this edit | the full probe set: 795 probes — 784 when the 7.2 min of probe time and the **17.06 runner-minutes** across 29 jobs were measured |
+| **the merge point** (push to the default branch) | anything whose cost is in minutes and whose signal is about the merged result rather than about this edit | the full probe set: 800 probes — 784 when the 7.2 min of probe time and the **17.06 runner-minutes** across 29 jobs were measured |
 | **on demand** | anything that spends money, or hours | `specgate wave` (an API key, in a loop), `specgate mutants` (9 027 mutants on the largest corpus), `specgate audit` (a model) |
 
 A lane declares its bucket where the lane is declared — `ready.steps[].when`,

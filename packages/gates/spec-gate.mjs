@@ -434,6 +434,16 @@ function checkSpec(spec, config, tally = emptyTally(), siblings = null) {
           `${q.id} is "answered" by a marker with nothing after it — an arrow or an \`Answer:\` `
           + 'and then end of line. Write the decision, or leave the question open and declare '
           + `what it blocks (\`blocked: ${q.id}\`)`);
+      } else if (q.answerInQuestionText === true) {
+        // AND THE SAME HOLE FOR FREE. An arrow inside the question's own text
+        // — `does A → B hold?` — reads as an answer and costs zero
+        // characters. Reported only where the dialect closes its bold span, so
+        // the parser can see that nothing follows the question; the comment on
+        // `arrowIsTheQuestion` says why the other dialect is left alone.
+        add('SG25', q.line,
+          `${q.id} reads as answered only because an arrow appears inside the question itself `
+          + '— nothing follows the question\'s own text. Write the answer after the arrow, or '
+          + `leave the question open and declare what it blocks (\`blocked: ${q.id}\`)`);
       }
       continue;
     }

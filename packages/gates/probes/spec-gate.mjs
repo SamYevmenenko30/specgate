@@ -869,6 +869,146 @@ export const probes = [
     },
   },
   {
+    id: 'SG25',
+    name: 'an arrow inside the question itself is not an answer to it',
+    run() {
+      // THE FIFTH WAY THROUGH SG13, and the cheapest of the five: it costs ZERO
+      // characters, where the bare arrow of SG21 costs one. `does A → B hold?`
+      // is a question with an arrow in it, and `INLINE_ANSWER_RE` reads the
+      // arrow as the marker that introduces an answer.
+      const inText = mutate(
+        BASE_SPEC,
+        '- **Q1 — is one answered question enough?**\n  - **Answer:** yes, and this line is what makes it answered.',
+        '- **Q1 — does `metadata.country` → `order.country` hold?**',
+      );
+      const s = scratch({ specs: { 'DEMO-1.md': inText } });
+      try {
+        const res = runGate(s.dir);
+        assertStatus(res, OK, 'SG25 arrives as a note');
+        assertOut(res, 'SG25', 'SG25');
+        assertOut(res, 'Q1', 'SG25 names the question');
+        assertOut(res, '! ', 'SG25 is marked as a note');
+        assertOut(res, '1 note(s)', 'SG25 is counted in the summary');
+        // `answered` stays TRUE on purpose: SG13 has been a failure since
+        // 0.3.0, and routing a new shape into it would redden a green build on
+        // the upgrade, which RL10 forbids. One defect, one code.
+        assertNotOut(res, 'SG13', 'SG25 widened SG13 instead of standing beside it');
+        assertNotOut(res, 'SG21', 'SG25 and SG21 reported the same bullet twice');
+      } finally { s.cleanup(); }
+      const hard = scratch({ config: { rules: { harden: ['SG25'] } }, specs: { 'DEMO-1.md': inText } });
+      try {
+        const res = runGate(hard.dir);
+        assertStatus(res, FAIL, 'SG25 hardened');
+        assertOut(res, 'SG25', 'SG25 hardened');
+      } finally { hard.cleanup(); }
+      // The control that makes it a measurement: the same question with the
+      // answer written after the arrow passes, hardened and all.
+      const answered = scratch({
+        config: { rules: { harden: ['SG25'] } },
+        specs: {
+          'DEMO-1.md': inText.replace(
+            'hold?**',
+            'hold?** → **yes**, the shipment copies the order (Igor, 2026-12-12)',
+          ),
+        },
+      });
+      try {
+        const res = runGate(answered.dir);
+        assertStatus(res, OK, 'SG25 control: an answer after the arrow');
+        assertNotOut(res, 'SG25', 'SG25 reported a question that is answered');
+      } finally { answered.cleanup(); }
+    },
+  },
+  {
+    id: 'SG25-prose-after-the-question',
+    name: 'an answer written after the bold close, with no arrow, is an answer',
+    run() {
+      // THE MEASURED SHAPE, and the reason this check demands that NOTHING
+      // follow the question. Over the largest corpus's history the arrow sits
+      // inside the question sixteen times, in two documents and two forms:
+      //
+      //   - **Q60 — The Favourites → Authors tab?** Out of scope (→ Non-goals).
+      //   - **Q1: A→B and B→A, or one direction?** → **buyer → seller only**
+      //
+      // The first has no arrow after the question at all, and a reader calls
+      // the tail its answer. Reporting "no answer" about it would be false —
+      // even though the parser, lacking the arrow, would not call the tail an
+      // answer either.
+      const prose = mutate(
+        BASE_SPEC,
+        '- **Q1 — is one answered question enough?**\n  - **Answer:** yes, and this line is what makes it answered.',
+        '- **Q1 — is the Favourites → Authors tab in scope?** Out of scope (→ Non-goals).',
+      );
+      const s = scratch({ config: { rules: { harden: ['SG25'] } }, specs: { 'DEMO-1.md': prose } });
+      try {
+        const res = runGate(s.dir);
+        assertStatus(res, OK, 'SG25 false positive: prose after the question');
+        assertNotOut(res, 'SG25', 'SG25 reported a question whose answer follows it as prose');
+      } finally { s.cleanup(); }
+    },
+  },
+  {
+    id: 'SG25-answer-in-a-nested-bullet',
+    name: 'an answer written as a bullet under the question is an answer',
+    run() {
+      // The shape corpus A uses most: the question on one line, the decision
+      // indented under it. It is the same guard SG21 needed — markdown puts
+      // content under a line by indenting it — and without it this check would
+      // report every question answered that way.
+      const nested = mutate(
+        BASE_SPEC,
+        '- **Q1 — is one answered question enough?**\n  - **Answer:** yes, and this line is what makes it answered.',
+        '- **Q1 — does `metadata.country` → `order.country` hold?**\n  - yes, the shipment copies the order.',
+      );
+      const s = scratch({ config: { rules: { harden: ['SG25'] } }, specs: { 'DEMO-1.md': nested } });
+      try {
+        const res = runGate(s.dir);
+        assertStatus(res, OK, 'SG25 false positive: an answer in a nested bullet');
+        assertNotOut(res, 'SG25', 'SG25 reported a question answered by the bullet under it');
+      } finally { s.cleanup(); }
+    },
+  },
+  {
+    id: 'SG25-answer-on-a-later-line',
+    name: 'an `Answer:` further down settles the arrow in the question too',
+    run() {
+      // Not nested, not on the asking line: a blank line and then the answer,
+      // which the parser's answer scan reads. The arrow inside the question is
+      // then an arrow inside a question that HAS an answer — nothing to report.
+      const below = mutate(
+        BASE_SPEC,
+        '- **Q1 — is one answered question enough?**\n  - **Answer:** yes, and this line is what makes it answered.',
+        '- **Q1 — does `metadata.country` → `order.country` hold?**\n\n  Answer: yes, the shipment copies the order.',
+      );
+      const s = scratch({ config: { rules: { harden: ['SG25'] } }, specs: { 'DEMO-1.md': below } });
+      try {
+        const res = runGate(s.dir);
+        assertStatus(res, OK, 'SG25 false positive: an answer further down');
+        assertNotOut(res, 'SG25', 'SG25 reported a question answered below it');
+      } finally { s.cleanup(); }
+    },
+  },
+  {
+    id: 'SG25-the-other-dialect',
+    name: 'the dialect that bolds the id alone is left alone, on purpose',
+    run() {
+      // `- **Q1** does A → B hold?` carries the same hole and NOTHING marks
+      // where the question ends, so the parser cannot tell the arrow in the
+      // question from the arrow before an answer. 468 of the 2 715 questions
+      // measured are written this way. Guessing — "the text after the last
+      // arrow still ends in a question mark" — is the kind of heuristic that
+      // produced this change's two false positives; the gap is recorded in
+      // docs/weak-spots.md instead of closed with a guess.
+      const alt = mutate(BASE_SPEC, '- **Q1 — is one answered question enough?**\n  - **Answer:** yes, and this line is what makes it answered.', '- **Q1** does `a` → `b` hold?');
+      const s = scratch({ config: { rules: { harden: ['SG25'] } }, specs: { 'DEMO-1.md': alt } });
+      try {
+        const res = runGate(s.dir);
+        assertStatus(res, OK, 'SG25 does not read the other dialect');
+        assertNotOut(res, 'SG25', 'SG25 started guessing where a question ends');
+      } finally { s.cleanup(); }
+    },
+  },
+  {
     id: 'touched-without-git',
     name: '--touched outside a git repository is cannot-run, never a pass',
     run() {

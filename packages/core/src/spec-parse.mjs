@@ -169,6 +169,38 @@ function contentFollows(lines, i, indent) {
 const indentOf = (line) => line.length - line.trimStart().length;
 
 /**
+ * AN ARROW THAT IS PART OF THE QUESTION — the fifth way through `SG13`, and the
+ * cheapest: it costs ZERO characters.
+ *
+ *     - **Q1 — does the freeze hold once the bridge is live?**
+ *
+ * `INLINE_ANSWER_RE` finds the arrow in `does A → B hold?` and the question
+ * reads as answered, with no answer anywhere. Measured by running 0.4.0 on
+ * 2026-12-12: it exits 0 with a tick.
+ *
+ * Only ONE dialect can be decided here, and this is the whole reason the check
+ * is narrow. `q[4]` is the text after the bold span CLOSES, and the regex that
+ * captures it is the dialect that wraps the entire question in bold — so the
+ * parser knows where the question ends. Blank there, with an arrow somewhere on
+ * the line, means the arrow is inside the question itself. In the other dialect
+ * (`- **Q1** does A → B hold? → yes`) nothing marks the end of the question,
+ * and guessing is what produced the two false positives this change already
+ * had; see docs/weak-spots.md, W14.
+ *
+ * Non-blank after the close is left alone on purpose. `- **Q1 — does A → B
+ * hold?** yes` has something a reader calls an answer, and saying "no answer"
+ * about it would be false — even though the parser, lacking the arrow, would
+ * not have called it one either.
+ *
+ * `answered` stays TRUE for these, as it does for the empty answer: `SG13` has
+ * been a failure since 0.3.0 and routing a new shape into it reddens a green
+ * build on an upgrade, which RL10 forbids. The shape is reported as `SG25`.
+ */
+function arrowIsTheQuestion(q) {
+  return q[4] !== undefined && q[4].trim() === '';
+}
+
+/**
  * The acceptance map is a markdown table, and its first column is the
  * criterion — which in three of the four corpora is the ticket's own PROSE
  * ("Expected: City prefilled from the LT address"), not an `AC1` label.
@@ -249,12 +281,14 @@ export function parseSpec(text, { path = '<spec>' } = {}) {
       const q = QUESTION_RE.exec(line) ?? QUESTION_ALT_RE.exec(line);
       if (q) {
         const whole = (q[3] + (q[4] ?? '')).trim();
+        const arrow = INLINE_ANSWER_RE.test(line);
         questions.push({
           id: q[1], n: Number(q[2]), text: whole,
           line: at, section: section.slug,
-          answered: INLINE_ANSWER_RE.test(line),
-          answerForm: INLINE_ANSWER_RE.test(line) ? 'inline-arrow' : null,
-          answerEmpty: INLINE_ANSWER_RE.test(line) && markerIsBare(line) && !nested,
+          answered: arrow,
+          answerForm: arrow ? 'inline-arrow' : null,
+          answerEmpty: arrow && markerIsBare(line) && !nested,
+          answerInQuestionText: arrow && arrowIsTheQuestion(q) && !nested,
         });
         continue;
       }
@@ -299,6 +333,9 @@ export function parseSpec(text, { path = '<spec>' } = {}) {
         open.answerEmpty = (!wasAnswered || open.answerEmpty)
           && markerIsBare(line)
           && !contentFollows(section.lines, i, indentOf(line));
+        // …and it settles an arrow inside the question's own text outright: the
+        // question has an answer, it is simply not on the asking line.
+        open.answerInQuestionText = false;
         open = null;
       }
     }

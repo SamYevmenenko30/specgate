@@ -595,7 +595,7 @@ wave reports now come with it.
 **A second back-test the same day asked the question the first one was not
 asking** — whether a pass at ticket-open could GROOM a ticket rather than
 decide between two implementations of an agreed statement. That is
-[W14](#w14--the-gate-that-does-the-grooming-has-four-ways-through-it) and
+[W14](#w14--the-gate-that-does-the-grooming-had-five-ways-through-it) and
 [grooming.md](grooming.md), and its finding points back here: 60% of its
 refutations say the question was *already raised* at ticket-open, which is the
 existing phase doing the work a generator was supposed to do.
@@ -885,7 +885,7 @@ unmeasured. The first real measurement is one branch, one prediction, and
 whether it found anything the review's own findings did not — which needs a
 forge, a runner and a reviewer who is not me.
 
-## W14 — The gate that does the grooming had four ways through it
+## W14 — The gate that does the grooming had five ways through it
 
 The measurement in [grooming.md](grooming.md) found that the pipeline's
 planning value is concentrated in one refusal: **a question with no answer and
@@ -893,7 +893,7 @@ no criterion declaring what it blocks**. Of the 63 refuted claims in that
 back-test, 38 — 60% — were refuted on the ground that the pass had *already
 raised* the thing at ticket-open. That refusal is the mechanism doing it.
 
-It had four ways through, and they were **reproduced by running 0.4.0** rather
+It had five ways through, and they were **reproduced by running 0.4.0** rather
 than read out of it:
 
 | what passed | cost to the author | 0.4.0 | now |
@@ -904,6 +904,7 @@ than read out of it:
 | …or the whole spec file deleted | one deletion | exit 0, *and* `✓ no spec touched on this branch` | `SG24` |
 | `blocked: Q9` where the spec defines no `Q9` | one token | exit 0 — it parses as a block, so a criterion is parked behind a question nobody can ever answer | `SG22` |
 | `blocked: Q1` where `Q1` is already answered | nothing | exit 0 — a criterion parked behind a settled decision | `SG23` |
+| an arrow inside the **question's own text**: `- **Q1 — does A → B hold?**` | **zero characters** | exit 0, with a tick — the pattern reads the whole line, not what follows the question | `SG25` |
 
 The arrow form itself is right and was measured: **291 questions** in the
 largest corpus read as unanswered without it, and every one of them had its
@@ -927,10 +928,10 @@ that commit touched, over every commit of two corpora that touches a spec.
 
 Round 2 added the indentation look-ahead (`contentFollows`) and made `SG22`
 defer to `SG14`. Both are probed, and both probes die when the mechanism is
-deleted — ten such mutations were run, one per mechanism, and each killed its
-probe.
+deleted — fourteen such mutations were run, one per mechanism, and each killed
+its probe.
 
-**`SG24`'s zero is weaker than the other three**, and the difference is the
+**`SG24`'s zero is weaker than the other four**, and the difference is the
 instrument: each snapshot is a `git archive` of one commit, so it has no history
 and the base pass cannot run inside it. Its number comes from a simulation of
 the rule — the ticket's open questions at the first parent against its question
@@ -948,13 +949,15 @@ not a dead check.
 
 **The subject is nearly absent from these corpora.** In corpus A's committed
 history, `## Open questions` — the only section its config treats as questions —
-carries **4 questions across 685 spec blobs**. The other **2 183** live in
+carries **4 questions across 685 spec blobs** — every commit's touched specs,
+read against its first parent, which is the denominator every corpus number in
+this section shares. The other **2 183** live in
 `## Answered questions`, which the config deliberately does not read (reading it
 reported 57 unanswered questions in one corpus, not one of them open). With both
 sections in scope there are 174 questions open at some commit, and the four
 checks still report nothing.
 
-So these four are measured for **false positives** and not for **yield**: they
+So these five are measured for **false positives** and not for **yield**: they
 are guards against a fake, not finders of existing mess. And the sharper version
 of the same fact belongs to the claim in [grooming.md](grooming.md): on corpus A,
 `SG13` — the refusal that back-test credits — has no subject in the committed
@@ -964,23 +967,48 @@ before the commit lands is exactly what a gate wired to that section would
 produce. Both readings fit, and the flattering one does not get the benefit of
 the doubt.
 
-### The fifth way, measured and not built
+### The fifth way, and the zero that means most
 
-A question whose **own text** contains an arrow reads as answered with no answer
-at all: `- **Q1 — does A → B hold?**` exits 0 today, because the pattern looks
-at the whole line rather than at what follows the question's bold span. It costs
-zero characters, which is cheaper than the one-character fake above.
+A question whose **own text** contains an arrow read as answered with no answer
+at all: `- **Q1 — does A → B hold?**` exited 0, because the pattern looked at
+the whole line rather than at what follows the question. It costs **zero
+characters** — cheaper than the one-character fake above. It is `SG25`, on the
+same schedule as `SG21`.
 
-Measured over corpus A's history: **10 of 1 413** inline-arrow answers have the
-arrow inside the question's own span, and in all ten the question also carries a
-real answer — so none of the ten is a live bypass. It is not fixed here. The fix
-narrows `answered`, which routes those questions into `SG13`, a failure since
-0.3.0; under the release policy that is another note-first code, and it is the
-next one rather than a sixth thing bolted onto this change.
+Its zero is the one that means most here, because the **shape is there**. Over
+the same 685 blobs, **16 of 2 027** inline-arrow answers carry an arrow inside
+the question, in two documents and two forms:
+
+```markdown
+- **Q60 — The Favourites → Authors tab?** Out of scope (→ Non-goals).
+- **Q1: A→B and B→A, or one direction?** → **buyer → seller only** (…)
+```
+
+All sixteen are questions that have an answer, so the check asks for one thing:
+that **nothing follow the question**. An arrow and a decision, prose, a bullet
+beneath it, an `Answer:` further down — each of those is an answer, and the
+first line above is why. Reporting it would be false, even though the parser,
+lacking an arrow after the question, would not have called that tail an answer
+either.
+
+**One dialect is left open on purpose.** `- **Q1** does A → B hold?` carries the
+same hole and nothing marks where the question ends, so the parser cannot tell
+an arrow inside the question from the arrow introducing an answer. **468 of the
+2 715** questions measured are written that way. The heuristic that suggests
+itself — the text after the last arrow still ends in a question mark — matches
+nothing in either corpus, and it is the kind of guess that produced both false
+positives above; the gap is recorded here rather than closed with it. A probe
+holds the abstention, so closing it later means deleting a probe on purpose.
+
+What the fix does **not** do is narrow `answered`. That would route these
+questions into `SG13`, a failure since 0.3.0, and redden a green build on the
+upgrade — the one thing `RL10` forbids. `SG25` stands beside `SG13` instead, and
+says the more precise thing.
 
 ### What is fixed, and how it arrives
 
-`SG21`, `SG22` and `SG24` are **notes at 0.4.0 and refusals at 0.5.0**; `SG23`
+`SG21`, `SG22`, `SG24` and `SG25` are **notes at 0.4.0 and refusals at
+0.5.0**; `SG23`
 is an advisory with no schedule, because "not in this ticket" is a legitimate
 answer that leaves a criterion correctly blocked and no gate can read which kind
 of answer it was. `rules: { harden: ['SG21'] }` refuses any of them today.

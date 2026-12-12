@@ -164,6 +164,17 @@ failed, so the fake cost one character. The first version of the check read the
 marker's line alone and reported every `- **Decision:**` with its decision in a
 nested list — ten of them in the largest corpus's history, all wrong.
 
+**An arrow inside the question's own text is not an answer to it** (`SG25`).
+`- **Q1 — does `metadata.country` → `order.country` hold?**` read as answered
+through 0.4.0, because the arrow is found anywhere on the line — a fake that
+costs no characters at all. It is reported only where the bold span wraps the
+whole question, so the parser can see that nothing follows it; in the dialect
+that bolds the id alone (`- **Q1** does A → B hold?`) nothing marks where the
+question ends, and 468 of the 2 715 questions measured are written that way.
+Anything after the question is an answer — an arrow and a decision, prose, a
+bullet beneath it, an `Answer:` further down — and over the largest corpus's
+history all sixteen occurrences of the shape had one.
+
 A criterion's `blocked:` pointer is a citation like any other: it must name a
 question the ticket's specs ask (`SG22`), and a question that has been answered
 no longer blocks anything the gate can verify (`SG23`, an advisory — "not in
